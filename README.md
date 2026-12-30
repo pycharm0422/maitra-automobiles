@@ -89,7 +89,8 @@ the dev profile where other people can open it.
 - An email or number is saved only after its code is right. My account lets people add the other one.
 - The admin is whoever has the admin mobile number, or an email in `ADMIN_EMAILS`. An admin changes the number in the
   dashboard, under Settings, with a code sent to the new number. After that, `ADMIN_PHONE` is no longer used.
-- The made-up number `111111111` can log in only because it is the starting number in the dev and test profiles.
+- The made-up number `111111111` can log in only because it is the starting number in the dev and test profiles. Ten 1s
+  work too.
 - To connect an SMS company, implement `SmsSender` in the `sms` package and turn it on in `application-prod.yml`.
 
 ## How the code is organised

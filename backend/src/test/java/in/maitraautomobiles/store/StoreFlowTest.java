@@ -539,8 +539,26 @@ class StoreFlowTest {
         Browser admin = loginByPhone(FIRST_ADMIN, "+91" + FIRST_ADMIN);
         assertThat(admin.get("/api/me").body().path("admin").asBoolean()).isTrue();
         assertThat(admin.get("/api/admin/settings").body().path("adminPhone").asString()).isEqualTo("+91" + FIRST_ADMIN);
-        for (String other : List.of("222222222", "11111111", "1111111111", "+", "-")) {
+        for (String other : List.of("222222222", "11111111", "5876543210", "+", "-")) {
             assertThat(new Browser().post("/api/auth/code", "{\"contact\":\"" + other + "\"}").status()).as(other).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void tenOnesMeanTheSameAdminAsNine() {
+        Browser admin = loginByPhone("1111111111", "+91" + FIRST_ADMIN);
+        assertThat(admin.get("/api/admin/overview").status()).isEqualTo(200);
+        assertThat(admin.get("/api/me").body().path("phone").asString()).isEqualTo("+91" + FIRST_ADMIN);
+    }
+
+    @Test
+    void aMobileNumberCanBeWrittenInAnyUsualWay() {
+        for (String typed : List.of("9876543210", "98765 43210", "987 654 3210", "09876543210", "919876543210", "+91 98765 43210",
+                "+91-98765-43210", " 9876543210 ", "9198765432")) {
+            db.sql("delete from login_codes").update();
+            assertThat(new Browser().post("/api/auth/code", "{\"contact\":\"" + typed + "\"}").status()).as(typed).isEqualTo(200);
+            assertThat(db.sql("select contact from login_codes").query(String.class).single()).as(typed)
+                    .isEqualTo(typed.equals("9198765432") ? "+919198765432" : "+919876543210");
         }
     }
 

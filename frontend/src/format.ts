@@ -25,3 +25,6 @@ export const kilometres = (v: Vehicle) => (v.kmDriven === 0 ? "New" : `${number(
 export const summary = (v: Vehicle) =>
   v.rangeKm ? `${v.rangeKm} km range${v.topSpeed ? `, ${v.topSpeed} km/h` : ""}` : `${CATEGORIES[v.category]}, ${kilometres(v).toLowerCase()}`;
 export const fullName = (v: Vehicle) => `${v.brand} ${v.name}`;
+
+/** The number for a contact form. The made-up admin number of the test profiles is left out, because nobody can call it. */
+export const callable = (phone?: string | null) => (phone && /^\+91[6-9]\d{9}$/.test(phone) ? phone : "");

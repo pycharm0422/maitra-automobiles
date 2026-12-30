@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { api, message, type Booking } from "../api";
 import { Field, Problem, useTitle } from "../components";
-import { fullName, rupees } from "../format";
+import { callable, fullName, rupees } from "../format";
 import { useStore } from "../store";
 import { Summary } from "./Cart";
 
@@ -36,7 +36,7 @@ export function CheckoutPage() {
         <p className="muted">We use these to call you about the balance and delivery.
           {me && !me.email && <> To get the confirmation by email too, <Link to="/account">add your email</Link>.</>}</p>
         <Field label="Full name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
-        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" defaultValue={me?.phone ?? ""} required /></Field>
+        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" defaultValue={callable(me?.phone)} required /></Field>
         <Field label="Address"><textarea name="address" autoComplete="street-address" rows={2} maxLength={500} required /></Field>
         <div className="row">
           <Field label="City"><input name="city" autoComplete="address-level2" maxLength={80} required /></Field>

@@ -6,6 +6,8 @@ app:
   admin-emails: ${ADMIN_EMAILS:admin@example.com}
   # A made-up number. It can log in only because it is written here.
   admin-phone: "${ADMIN_PHONE:111111111}"
+  # Ten 1s mean the same admin as nine.
+  admin-phone-alias: "1111111111"
   seed-samples: true
   enquiries-per-hour: 1000
   login:

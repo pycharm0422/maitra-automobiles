@@ -22,9 +22,13 @@ class ContactReader {
         if (s.length() <= 254 && EMAIL.matcher(s).matches()) {
             return new Contact(Contact.Kind.EMAIL, s.toLowerCase(Locale.ROOT));
         }
-        if (s.matches(Phone.PATTERN) || (s.matches("[+\\d -]{1,20}") && adminPhone.allows(Phone.normalise(s)))) {
-            return new Contact(Contact.Kind.MOBILE, Phone.normalise(s));
+        if (s.matches("[+\\d -]{1,20}")) {
+            String number = adminPhone.withoutAlias(Phone.normalise(s));
+            if (s.matches(Phone.PATTERN) || adminPhone.allows(number)) {
+                return new Contact(Contact.Kind.MOBILE, number);
+            }
+            throw ApiException.badRequest(Phone.MESSAGE);
         }
-        throw ApiException.badRequest(s.contains("@") ? "Enter a valid email." : "Enter a valid email or a 10-digit Indian mobile number.");
+        throw ApiException.badRequest(s.contains("@") ? "Enter a valid email." : "Enter a valid email or mobile number.");
     }
 }

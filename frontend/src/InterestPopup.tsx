@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { api, type Category } from "./api";
 import { Flag, Problem } from "./components";
 import { Drawing } from "./drawings";
-import { KINDS } from "./format";
+import { KINDS, callable } from "./format";
 import { Modal } from "./Modal";
 import { useStore, useWork } from "./store";
 
@@ -68,7 +68,7 @@ function InterestForm({ close }: { close: () => void }) {
           <h2>Still deciding?</h2>
           <p>Share your details and we will call to help you choose.</p>
           <input name="name" aria-label="Name" placeholder="Name" autoComplete="name" defaultValue={me?.name} maxLength={120} required />
-          <div className="flagged"><Flag /><input name="phone" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" defaultValue={me?.phone ?? ""} required /></div>
+          <div className="flagged"><Flag /><input name="phone" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" defaultValue={callable(me?.phone)} required /></div>
           <input name="pincode" aria-label="PIN code" placeholder="PIN code" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required />
           <select name="vehicleId" aria-label="Product interested in" defaultValue="" required>
             <option value="" disabled>Product interested in</option>

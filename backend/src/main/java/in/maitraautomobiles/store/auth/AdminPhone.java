@@ -9,15 +9,22 @@ import org.springframework.stereotype.Repository;
 class AdminPhone {
     private final JdbcClient db;
     private final String starting;
+    private final String alias;
 
     AdminPhone(JdbcClient db, AppProperties props) {
         this.db = db;
         this.starting = props.adminPhone();
+        this.alias = props.adminPhoneAlias();
     }
 
     /** Empty when no number has been set. */
     String current() {
         return db.sql("select value from store_settings where name = 'admin-phone'").query(String.class).optional().orElse(starting);
+    }
+
+    /** The made-up number has an alias, so that miscounting its digits does not matter. */
+    String withoutAlias(String number) {
+        return !alias.isEmpty() && number.equals(alias) ? starting : number;
     }
 
     /** The settings can hold a made-up number, which must be able to log in although no real phone has it. */
