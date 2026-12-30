@@ -8,9 +8,15 @@ with the business directly. Admins manage scooters, bookings, enquiries and paym
 
 In production the server also serves the React pages, so there is one thing to host.
 
-## Try it on your computer
+## Run it on your computer
 
-With [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed:
+This works the same on Windows, Linux and Mac, with Intel, AMD or ARM processors. Install
+[Docker Desktop](https://www.docker.com/products/docker-desktop/), or on Linux Docker Engine with Compose 2.24 or later.
+On Windows, keep Docker Desktop on its normal setting, Linux containers.
+
+### To test the store
+
+In a terminal, in this folder:
 
 ```
 docker compose up --build
@@ -21,25 +27,40 @@ Login codes are not emailed in this mode. They appear in the terminal, in a line
 
 To open the dashboard, log in as `admin@example.com`, then choose Admin.
 
-If you ran an earlier version, it still has the sample cars. `docker compose down -v` erases that local database, with
-everything in it, and the next start adds the scooters.
+| To | Run |
+| --- | --- |
+| Use the ready image, without building | `docker compose pull`, then `docker compose up` |
+| Stop it and keep the data | `docker compose down` |
+| Stop it and erase the data, including old samples | `docker compose down -v` |
+| Use another port, such as 9000 | Put `STORE_PORT=9000` and `APP_BASE_URL=http://localhost:9000` in a file named `.env` |
 
-### While changing the code
+The ready image needs only `docker-compose.yml`, not the rest of the code. To try your own test keys, put them in `.env`
+too, using the names under "Settings for the live store". Git ignores that file.
 
-You need Java 21, Maven, Node 22 and a PostgreSQL database named `maitra` (user and password also `maitra`).
-`docker compose up db` starts one.
+### To change the code
+
+Java, Maven and Node all run inside Docker, so you do not install them:
 
 ```
-cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev
-cd frontend && npm install && npm run dev        # then open http://localhost:5173
+docker compose -f docker-compose.dev.yml up --build --watch
 ```
 
-Tests use a second, separate database that they empty each time:
+Open http://localhost:5173. Page changes in `frontend/` show at once. Server changes in `backend/src/` restart the server
+by themselves, which takes a few seconds. This setup has its own database, separate from the one above.
+
+If another PostgreSQL already uses port 5432, put `LOCAL_DB_PORT=5433` in `.env`.
+
+To run the server tests while it is up, create their separate database once, then run them as often as you like:
 
 ```
-docker compose exec db createdb -U maitra maitra_test
-cd backend && mvn test
+docker compose -f docker-compose.dev.yml exec db createdb -U maitra maitra_test
+docker compose -f docker-compose.dev.yml exec server mvn test
 ```
+
+### The published image
+
+Every change to `main` is tested on GitHub and, if the tests pass, published as
+`ghcr.io/pycharm0422/maitra-automobiles:latest` for both processor types.
 
 ## How the code is organised
 

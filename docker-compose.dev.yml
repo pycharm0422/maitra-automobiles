@@ -1,0 +1,32 @@
+# For changing the code. Java, Maven and Node stay inside Docker, and your edits show up while it runs:
+#   docker compose -f docker-compose.dev.yml up --build --watch
+name: maitra-store-dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: maitra, POSTGRES_PASSWORD: maitra, POSTGRES_DB: maitra }
+    ports: ["127.0.0.1:${LOCAL_DB_PORT:-5432}:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "maitra"], interval: 3s, retries: 20 }
+  server:
+    build: { context: ., target: server-source }
+    command: mvn -q -B spring-boot:run
+    environment: { SPRING_PROFILES_ACTIVE: dev, DB_HOST: db, APP_BASE_URL: "http://localhost:5173" }
+    env_file: [{ path: .env, required: false }]
+    depends_on: { db: { condition: service_healthy } }
+    develop:
+      watch:
+        - { action: sync+restart, path: ./backend/src, target: /server/src }
+        - { action: rebuild, path: ./backend/pom.xml }
+  web:
+    build: { context: ., target: web-source }
+    command: npm run dev -- --host 0.0.0.0
+    environment: { API_URL: "http://server:8080" }
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on: [server]
+    develop:
+      watch:
+        - { action: rebuild, path: ./frontend/package-lock.json }
+        - { action: sync, path: ./frontend, target: /web, ignore: [node_modules/, dist/] }
+volumes:
+  db:
