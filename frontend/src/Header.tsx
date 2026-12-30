@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Category } from "./api";
 import { KINDS, rupees } from "./format";
+import { Logo } from "./Logo";
 import { useStore } from "./store";
 
 export function Header() {
@@ -18,7 +19,7 @@ export function Header() {
   useEffect(() => setOpen(false), [pathname]);
   return (
     <header className="top">
-      <Link to="/" className="logo">MAITRA<span>automobiles</span></Link>
+      <Link to="/" className="logo" aria-label="Home"><Logo /></Link>
       <button className="burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
       <nav id="menu" aria-label="Main" className={open ? "open" : ""}>
         <div>{(Object.keys(KINDS) as Category[]).map((c) => <KindMenu key={c} category={c} />)}</div>

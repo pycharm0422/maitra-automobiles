@@ -42,8 +42,15 @@ class VehicleRepository {
     }
 
     /** Also counts deleted ones, so samples that an admin deleted do not come back. */
-    boolean everHad(String category) {
-        return db.sql("select exists (select 1 from vehicles where category = ?)").param(category).query(Boolean.class).single();
+    boolean everHad(String brand, String name) {
+        return db.sql("select exists (select 1 from vehicles where brand = ? and name = ?)").params(brand, name)
+                .query(Boolean.class).single();
+    }
+
+    /** The made-up vehicles of earlier versions, which no admin has taken over. */
+    List<Long> findOldSamples() {
+        return db.sql("select id from vehicles where brand = 'Sample' and description like 'Sample listing.%' and deleted_at is null")
+                .query(Long.class).list();
     }
 
     long insert(VehicleInput in) {

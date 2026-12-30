@@ -3,11 +3,13 @@ import "./styles.css";
 import "./motion.css";
 import { StrictMode, Suspense, lazy, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Link, Navigate, Outlet, Route, useLocation } from "react-router";
 import { StoreProvider, afterLogin, useStore } from "./store";
 import { Waiting, useTitle } from "./components";
 import { Header } from "./Header";
-import { usePageFade } from "./motion";
+import { Logo } from "./Logo";
+import { useRipples, useSmoothScroll } from "./motion";
+import { Pages } from "./Pages";
 import { InterestPopup } from "./InterestPopup";
 import { Home } from "./pages/Home";
 import { VehiclePage } from "./pages/Vehicle";
@@ -30,19 +32,20 @@ function Layout() {
   // Prices and stock are read again each time someone returns to a list.
   const list = LISTS.includes(pathname) ? pathname : "";
   useEffect(loadVehicles, [list, loadVehicles]);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  const main = usePageFade<HTMLElement>(pathname);
+  useSmoothScroll();
+  useRipples();
   const business = config?.business;
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       {config?.demoPayments && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
       <Header />
-      <main id="main" ref={main} className={pathname === "/" ? "full" : ""}><Outlet /></main>
+      <main id="main" className={pathname === "/" ? "full" : ""}><Outlet /></main>
       <InterestPopup />
       <LoginDialog />
       <footer>
         <div>
+          <Logo />
           <strong>{business?.name ?? "Maitra Automobiles"}</strong>
           {business?.address && <p>{business.address}</p>}
           {business?.phone && <p><a href={`tel:${business.phone}`}>{business.phone}</a></p>}
@@ -63,6 +66,8 @@ function LoggedIn({ admin, children }: { admin?: boolean; children: ReactNode })
   const { pathname } = useLocation();
   if (me === undefined) return <Waiting />;
   if (me === null) {
+    // Someone who logs out is already on the way to another page.
+    if (window.location.pathname !== pathname) return null;
     afterLogin.set(pathname);
     return <Navigate to="/login" replace />;
   }
@@ -79,7 +84,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <StoreProvider>
       <BrowserRouter>
-        <Routes>
+        <Pages>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="scooters" element={<Catalogue key="scooters" category="SCOOTER" />} />
@@ -98,7 +103,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="admin/:section?" element={<LoggedIn admin><Suspense fallback={<Waiting />}><Admin /></Suspense></LoggedIn>} />
             <Route path="*" element={<NotFound />} />
           </Route>
-        </Routes>
+        </Pages>
       </BrowserRouter>
     </StoreProvider>
   </StrictMode>,

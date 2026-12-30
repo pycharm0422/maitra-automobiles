@@ -7,7 +7,10 @@ const CLOSING = 150;
 export function Modal({ label, className, close, children }: { label: string; className?: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const timer = useRef<number>(undefined);
-  useEffect(() => { ref.current?.showModal(); return () => clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    ref.current?.showModal();
+    return () => clearTimeout(timer.current);
+  }, []);
   // The window fades out first. "close" then removes it from the page.
   const leave = () => {
     if (still()) return close();

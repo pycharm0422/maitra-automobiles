@@ -1,18 +1,22 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Vehicle } from "../api";
 import { Problem, Waiting, useTitle } from "../components";
-import { Drawing, type Drawn } from "../drawings";
 import { KINDS, rupees } from "../format";
-import { still } from "../motion";
+import { still, useDrag } from "../motion";
+import bikeRoad from "../photos/bike-road.webp";
+import scooterRed from "../photos/scooter-red.webp";
+import scooterWhite from "../photos/scooter-white.webp";
 import { useStore } from "../store";
 import { VehicleCard } from "../VehicleCard";
 
-const LINE_UP: Drawn[] = [
-  { category: "SCOOTER", colour: "White", topSpeed: 60 },
-  { category: "MOTORCYCLE", colour: "Racing red", topSpeed: 120 },
-  { category: "SCOOTER", colour: "Yellow", topSpeed: 90 },
+const COVERS = [
+  { photo: scooterRed, alt: "A red Ola S1 Pro+ scooter", at: "72% 35%" },
+  { photo: scooterWhite, alt: "A white Ola S1 X scooter", at: "73% 100%" },
+  { photo: bikeRoad, alt: "A rider on a blue Ola Roadster X", at: "72% 0%" },
 ];
+/** Each visit opens with one of the pictures, chosen at random. It stays the same until the page is loaded again. */
+const cover = COVERS[Math.floor(Math.random() * COVERS.length)];
 
 export function Home() {
   useTitle("");
@@ -24,10 +28,12 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <h1>Electric scooters and bikes</h1>
-        <p>{deposits.length ? <>Book yours online from {rupees(Math.min(...deposits))}. Pay the balance with us in person.</> : "Book online and pay the balance with us in person."}</p>
-        <div className="hero-actions"><Link className="button quiet" to="/scooters">See scooters</Link><Link className="button quiet" to="/bikes">See bikes</Link></div>
-        <div className="line-up">{LINE_UP.map((d, i) => <Drawing key={i} vehicle={d} decorative />)}</div>
+        <img src={cover.photo} alt={cover.alt} style={{ objectPosition: cover.at }} fetchPriority="high" />
+        <div className="hero-text">
+          <h1>Electric scooters and bikes</h1>
+          <p>{deposits.length ? <>Book yours online from {rupees(Math.min(...deposits))}. Pay the balance with us in person.</> : "Book online and pay the balance with us in person."}</p>
+          <div className="hero-actions"><Link className="button quiet" to="/scooters">See scooters</Link><Link className="button quiet" to="/bikes">See bikes</Link></div>
+        </div>
       </section>
       <div className="page">
         {vehiclesError && <Problem>{vehiclesError} <button className="link" onClick={loadVehicles}>Try again</button></Problem>}
@@ -45,15 +51,25 @@ export function Home() {
 /** One line of cards that slides sideways. */
 function Row({ title, vehicles }: { title: string; vehicles: Vehicle[] }) {
   const track = useRef<HTMLDivElement>(null);
-  const slide = (way: number) => track.current?.scrollBy({ left: way * 380, behavior: still() ? "auto" : "smooth" });
+  const [ends, setEnds] = useState({ start: true, end: false });
+  useDrag(track);
+  const look = () => {
+    const t = track.current!;
+    setEnds({ start: t.scrollLeft < 8, end: t.scrollLeft + t.clientWidth > t.scrollWidth - 8 });
+  };
+  const slide = (way: number) => {
+    const t = track.current!;
+    const card = t.children[1] ? (t.children[1] as HTMLElement).offsetLeft - (t.children[0] as HTMLElement).offsetLeft : t.clientWidth;
+    t.scrollBy({ left: way * card * Math.max(1, Math.floor(t.clientWidth / card)), behavior: still() ? "auto" : "smooth" });
+  };
   return (
     <section className="shelf">
       <div className="shelf-head">
         <h2>{title}</h2>
         <div><Link to={KINDS.SCOOTER.path}>All scooters</Link>
-          <button className="round" aria-label="Previous scooters" onClick={() => slide(-1)}>←</button><button className="round" aria-label="More scooters" onClick={() => slide(1)}>→</button></div>
+          <button className="round" aria-label="Previous scooters" disabled={ends.start} onClick={() => slide(-1)}>←</button><button className="round" aria-label="More scooters" disabled={ends.end} onClick={() => slide(1)}>→</button></div>
       </div>
-      <div className="track" ref={track}>{vehicles.map((v) => <VehicleCard key={v.id} vehicle={v} />)}</div>
+      <div className="track" ref={track} onScroll={look}>{vehicles.map((v) => <VehicleCard key={v.id} vehicle={v} />)}</div>
     </section>
   );
 }

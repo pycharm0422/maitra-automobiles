@@ -2,27 +2,33 @@
    Vehicles face left, so they roll in from the right. Each wheel turns by the distance that it really covers. */
 @media (prefers-reduced-motion: no-preference) {
   :root { --ease: cubic-bezier(.2, .7, .2, 1); }
-  .track { scroll-behavior: smooth; }
   .spin { transform-box: fill-box; transform-origin: center; }
 
   @keyframes rise { from { opacity: 0; translate: 0 14px; } }
   @keyframes appear { from { opacity: 0; } }
   @keyframes drop { from { opacity: 0; translate: 0 -8px; } }
   @keyframes step { from { opacity: 0; translate: 18px 0; } }
-  @keyframes roll-in { from { opacity: 0; translate: 100% 0; } 35% { opacity: 1; } }
-  @keyframes wheel-in { from { rotate: calc(var(--turns) * 1turn); } }
+  @keyframes settle { from { scale: 1.07; } }
   @keyframes pop { 40% { scale: 1.35; } }
   @keyframes open { from { opacity: 0; translate: 0 16px; scale: .98; } }
   @keyframes shut { to { opacity: 0; translate: 0 8px; scale: .99; } }
   @keyframes fade-out { to { opacity: 0; } }
   @keyframes draw { from { stroke-dashoffset: 1; } }
+  @keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 6px 0; } }
+  @keyframes shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+  @keyframes page-out { to { opacity: 0; } }
+  @keyframes page-in { from { opacity: 0; translate: 0 18px; } }
   @keyframes turn { to { rotate: -1turn; } }
 
   /* Buttons, links and fields */
   .button, .round, .close, .thumbs button, .choice button, .admin > nav a { transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
   .button:not(:disabled):active, .round:active { scale: .97; }
+  .button { position: relative; overflow: hidden; }
+  .button::after { content: ""; position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 36rem; height: 36rem; margin: -18rem; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; }
+  .button[aria-busy=true] .arrow { animation: nudge .7s ease-in-out infinite; }
   .arrow { display: inline-block; transition: translate .22s var(--ease); }
-  input, select, textarea { transition: border-color .15s, background-color .15s; }
+  input, select, textarea { transition: border-color .18s, background-color .18s, box-shadow .18s; }
+  input:hover, select:hover, textarea:hover { border-color: #74767f; } .field > span:first-child { transition: color .18s; }
 
   /* Header */
   .top nav a, .kind > button { transition: color .15s; }
@@ -31,27 +37,31 @@
   .count { animation: pop .35s var(--ease); }
 
   /* Home */
+  .hero img, .interest-art img { animation: settle 1.6s var(--ease); }
   .hero h1, .hero p, .hero-actions { animation: rise .55s var(--ease) backwards; } .hero p { animation-delay: .08s; } .hero-actions { animation-delay: .16s; }
-  .line-up .drawing { animation: roll-in 1.1s var(--ease) .1s backwards; } .line-up .spin { animation: wheel-in 1.1s var(--ease) .1s backwards; }
-  .line-up .drawing:nth-child(2), .line-up .drawing:nth-child(2) .spin { animation-delay: .22s; } .line-up .drawing:nth-child(3), .line-up .drawing:nth-child(3) .spin { animation-delay: .34s; }
 
   /* Vehicle cards and the vehicle page */
   .card { transition: box-shadow .3s, translate .3s var(--ease); }
   .card .drawing, .card img { transition: translate .6s var(--ease), scale .6s var(--ease); } .card .spin { transition: rotate .6s var(--ease); }
-  .vehicle .drawing { animation: roll-in 1s var(--ease) backwards; } .vehicle .spin { animation: wheel-in 1s var(--ease) backwards; } .vehicle .picture img { animation: appear .3s ease-out; }
   .vehicle aside > * { animation: rise .45s var(--ease) backwards; } .vehicle aside > :nth-child(2) { animation-delay: .05s; } .vehicle aside > :nth-child(3) { animation-delay: .1s; } .vehicle aside > :nth-child(4) { animation-delay: .15s; } .vehicle aside > :nth-child(n + 5) { animation-delay: .2s; }
 
   /* Windows, steps and messages */
   dialog[open] { animation: open .28s var(--ease); } dialog[open]::backdrop { animation: appear .28s ease-out; }
   dialog.closing { animation: shut .15s ease-in forwards; } dialog.closing::backdrop { animation: fade-out .15s ease-in forwards; }
-  .interest-art .drawing { animation: roll-in 1.1s var(--ease) .15s backwards; } .interest-art .spin { animation: wheel-in 1.1s var(--ease) .15s backwards; }
-  .interest-art .drawing + .drawing, .interest-art .drawing + .drawing .spin { animation-delay: .3s; }
   .code-step { animation: step .28s var(--ease); }
-  .problem, .notice, .result { animation: rise .28s var(--ease); }
+  .notice, .result { animation: rise .28s var(--ease); } .problem { animation: rise .28s var(--ease), shake .4s ease-out; }
   .tick circle, .tick path { stroke-dasharray: 1; animation: draw .5s var(--ease) .15s backwards; } .tick path { animation-duration: .3s; animation-delay: .55s; }
 
   /* Waiting. It shows only after a moment, so quick pages do not flicker. */
   .waiting { animation: appear .2s ease-out .25s backwards; } .waiting .spin { animation: turn 1s linear infinite; }
+}
+
+/* From one page to the next. The bar on top stays in place, and a card's picture grows into the vehicle's page. */
+.top { view-transition-name: top-bar; } .vehicle > div > .picture { view-transition-name: vehicle-picture; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: page-out .16s ease-in both; } ::view-transition-new(root) { animation: page-in .34s .1s cubic-bezier(.2, .7, .2, 1) both; }
+  ::view-transition-group(vehicle-picture) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+  ::view-transition-group(top-bar) { z-index: 2; }
 }
 
 /* Only where there is a mouse. On a phone, a tap would leave these switched on. */
@@ -59,7 +69,7 @@
   .button:hover .arrow { translate: 4px 0; }
   .card:hover { translate: 0 -4px; box-shadow: 0 14px 30px rgb(23 24 28 / .12); }
   .card:hover .drawing { translate: -6% 0; } .card:hover .spin { rotate: calc(var(--turns) * -.06turn); }
-  .card:hover img { scale: 1.04; }
+  .card:hover img { scale: 1.05; }
 }
 @media (hover: hover) and (min-width: 821px) {
   .top nav > div > a { background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 100% / 0 3px; transition: background-size .25s ease-out, color .15s; }

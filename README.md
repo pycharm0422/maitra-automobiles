@@ -22,7 +22,7 @@ In a terminal, in this folder:
 docker compose up --build
 ```
 
-Open http://localhost:8080. It has 6 sample scooters, 4 sample bikes and a pretend payment screen, and no accounts are needed.
+Open http://localhost:8080. It has 6 Ola scooters and 4 Ola bikes as samples, with Ola's photos, and a pretend payment screen, and no accounts are needed.
 Nothing is really emailed or texted, and every login code is `123456`.
 
 To open the dashboard, log in with the admin mobile number `111111111` and the code `123456`. Then choose Admin.
@@ -107,7 +107,11 @@ The server has one package for each part of the store: `vehicle`, `cart`, `booki
   replacing `PhotoStore`.
 
 The movements on the pages are all in `frontend/src/motion.css` and `motion.ts`. To change the speed or remove one, edit it
-there. They are off for people whose phone or computer is set to reduce motion.
+there. They are off for people whose phone or computer is set to reduce motion. The change from one page to the next is in
+`Pages.tsx`, and [Lenis](https://github.com/darkroomengineering/lenis) smooths the mouse wheel.
+
+The logo is in `frontend/src/Logo.tsx`. The large photos on the home page and in the pop-up are in `frontend/src/photos/`, and
+the photos of the samples are in `backend/src/main/resources/samples/`. All of them come from Ola's website.
 
 ## Settings for the live store
 
@@ -133,7 +137,9 @@ In the Razorpay dashboard:
 
 ## Before opening the store
 
-- Add the real vehicles. The prod profile starts without the samples, whose names and specifications are made up.
+- Add the real vehicles. The prod profile starts without the samples. Their prices and
+  figures come from Ola's website and Indian motoring sites in December 2026 and do not always agree, so check each one.
+- Check that your dealer agreement lets you use Ola's logo and photos on your own website and in a public repository.
 - Fill in every yellow "To confirm" note on the policy pages, in `frontend/src/pages/Policies.tsx`.
 - Make one small real booking and refund it.
 

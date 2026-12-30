@@ -2,8 +2,6 @@ import { useId, type CSSProperties, type ReactNode } from "react";
 import type { Vehicle } from "./api";
 import { CATEGORIES } from "./format";
 
-export type Drawn = Pick<Vehicle, "category" | "colour" | "topSpeed">;
-
 const PAINTS: [string, string][] = [["white", "#eceef1"], ["silver", "#c3c9d0"], ["grey", "#6f7680"], ["black", "#34383f"], ["midnight", "#27457f"], ["blue", "#3568b8"],
   ["mint", "#bfd9a8"], ["green", "#4c8a63"], ["bronze", "#a9764a"], ["red", "#d13a34"], ["yellow", "#f2bf1d"], ["orange", "#e8792b"], ["brown", "#7a5238"]];
 const paint = (colour: string) => PAINTS.find(([name]) => colour.toLowerCase().includes(name))?.[1] ?? "#7d8ca3";
@@ -123,13 +121,12 @@ const SHAPES: Record<Vehicle["category"], { calm: Shape; quick: Shape; from: num
 };
 
 /** The vehicle alone, with nothing behind it. Shown until there is a photo. */
-export function Drawing({ vehicle: v, decorative }: { vehicle: Drawn; decorative?: boolean }) {
+export function Drawing({ vehicle: v }: { vehicle: Vehicle }) {
   const shade = useId();
   const { calm, quick, from } = SHAPES[v.category];
   const Body = (v.topSpeed ?? 0) >= from ? quick : calm;
-  const label = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Drawing of a ${CATEGORIES[v.category].toLowerCase()}. No photo yet.` };
   return (
-    <svg className="drawing" viewBox="30 20 440 290" {...label} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="drawing" viewBox="30 20 440 290" role="img" aria-label={`Drawing of a ${CATEGORIES[v.category].toLowerCase()}. No photo yet.`} fill="none" strokeLinecap="round" strokeLinejoin="round">
       <defs>
         <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".42" /><stop offset=".38" stopColor="#fff" stopOpacity="0" />

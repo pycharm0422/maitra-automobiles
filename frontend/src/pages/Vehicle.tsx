@@ -4,8 +4,8 @@ import { get, type Vehicle } from "../api";
 import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
 import { EnquiryDialog } from "../EnquiryDialog";
 import { CATEGORIES, KINDS, fullName, kilometres, rupees } from "../format";
-import { useReveal } from "../motion";
-import { useLoad } from "../store";
+import { countUp, useReveal } from "../motion";
+import { useLoad, useStore } from "../store";
 import { useBuy } from "../useBuy";
 
 type Fact = [name: string, value: string | number | null | false];
@@ -24,7 +24,10 @@ const details = (v: Vehicle) => known([
 export function VehiclePage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const { data: v, error } = useLoad(() => get<Vehicle>(`/vehicles/${id}`), id);
+  const { data, error } = useLoad(() => get<Vehicle>(`/vehicles/${id}`), id);
+  const { vehicles } = useStore();
+  // What the list already knew is shown at once, and the fresh details replace it.
+  const v = data ?? vehicles?.find((x) => x.id === Number(id));
   const { buy, busy, problem } = useBuy();
   const [photo, setPhoto] = useState<number>();
   useTitle(v ? fullName(v) : "Vehicle");
@@ -51,7 +54,7 @@ export function VehiclePage() {
           {v.stock > 0
             ? <p>Pay {rupees(v.deposit)} now to book it. The balance of {rupees(v.price - v.deposit)} is paid to us directly.</p>
             : <p className="sold">Booked out. Enquire and we will tell you when one is available.</p>}
-          {v.stock > 0 && <button className="button wide" disabled={busy} onClick={() => buy(v)}>Buy now <Arrow /></button>}
+          {v.stock > 0 && <button className="button wide" disabled={busy} aria-busy={busy} onClick={() => buy(v)}>Buy now <Arrow /></button>}
           <button className={`button wide${v.stock > 0 ? " quiet" : ""}`} onClick={() => enquire(true)}>Enquire <Arrow /></button>
           <Problem>{problem}</Problem>
           {v.stock > 0 && <p className="stock">{v.stock === 1 ? "Only 1 available" : `${v.stock} available`}</p>}
@@ -66,5 +69,6 @@ export function VehiclePage() {
 }
 
 function Highlight({ name, value }: { name: string; value: Fact[1] }) {
-  return <div ref={useReveal<HTMLDivElement>()}><dt>{name}</dt><dd>{value}</dd></div>;
+  const box = useReveal<HTMLDivElement>((el) => countUp(el.querySelector("dd")!, String(value)));
+  return <div ref={box}><dt>{name}</dt><dd>{value}</dd></div>;
 }

@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { api, type Category } from "./api";
 import { Flag, Problem } from "./components";
-import { Drawing } from "./drawings";
 import { KINDS, callable } from "./format";
 import { Modal } from "./Modal";
+import scooter from "./photos/scooter-silver.webp";
 import { useStore, useWork } from "./store";
 
 const DELAY = 10_000;
@@ -59,10 +59,7 @@ function InterestForm({ close }: { close: () => void }) {
   };
   return (
     <Modal label="Get a call from us" className="interest" close={close}>
-      <div className="interest-art" aria-hidden="true">
-        <Drawing vehicle={{ category: "SCOOTER", colour: "White", topSpeed: 60 }} decorative />
-        <Drawing vehicle={{ category: "SCOOTER", colour: "Yellow", topSpeed: 60 }} decorative />
-      </div>
+      <div className="interest-art"><img src={scooter} alt="" /></div>
       {sent ? <div className="interest-form" role="status"><h2>Thank you</h2><p>We have your details and will call you soon.</p><button className="button wide" onClick={close}>Keep looking</button></div>
         : <form className="interest-form" onSubmit={send}>
           <h2>Still deciding?</h2>

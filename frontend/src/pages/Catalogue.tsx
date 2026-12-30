@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Category, Vehicle } from "../api";
 import { Problem, Waiting, useTitle } from "../components";
 import { KINDS } from "../format";
+import { useSlidingOrder } from "../motion";
 import { useStore } from "../store";
 import { VehicleCard } from "../VehicleCard";
 
@@ -30,6 +31,8 @@ export function Catalogue({ category }: { category: Category }) {
   const compare = SORTS[sort].compare;
   if (compare) shown.sort(compare);
 
+  const list = useSlidingOrder<HTMLDivElement>(shown.map((v) => v.id).join());
+
   return (
     <>
       <h1>{plural}</h1>
@@ -41,7 +44,7 @@ export function Catalogue({ category }: { category: Category }) {
       </div>
       {vehiclesError && <Problem>{vehiclesError} <button className="link" onClick={loadVehicles}>Try again</button></Problem>}
       {!vehicles && !vehiclesError && <Waiting />}
-      <div className="grid">{shown.map((v) => <VehicleCard key={v.id} vehicle={v} />)}</div>
+      <div className="grid" ref={list}>{shown.map((v) => <VehicleCard key={v.id} vehicle={v} />)}</div>
       {vehicles && !shown.length && <p className="empty">{text ? <>Nothing matches. <button className="link" onClick={() => setText("")}>Clear search</button></> : `No ${plural.toLowerCase()} on sale right now.`}</p>}
     </>
   );
