@@ -113,6 +113,21 @@ there. They are off for people whose phone or computer is set to reduce motion. 
 The logo is in `frontend/src/Logo.tsx`. The large photos on the home page and in the pop-up are in `frontend/src/photos/`, and
 the photos of the samples are in `backend/src/main/resources/samples/`. All of them come from Ola's website.
 
+## Putting the store online
+
+`render.yaml` describes the live store for [Render](https://render.com): a server and a PostgreSQL database in Singapore. In
+December 2026 they cost about $13.30 a month before tax. The file itself creates nothing.
+
+1. In Render, choose New > Blueprint, connect this repository and open the plan. Check the prices shown there.
+2. Fill in the values it asks for, using the table below. Any that you do not have yet can stay empty and be added later
+   under the server's Environment page. If Render insists on a value, type `later` and replace it.
+3. Choose Deploy Blueprint. When it is ready, open the `onrender.com` address and check that the home page loads.
+4. Under the server's Settings > Custom Domains, add your domain, and copy the records it shows to the company that sold you
+   the domain. Then set `APP_BASE_URL` to the new address.
+
+Later versions do not go live by themselves. When the tests for a change have passed on GitHub, open the server in Render and
+choose Manual Deploy.
+
 ## Settings for the live store
 
 Set these on the host. Never put them in the code.
