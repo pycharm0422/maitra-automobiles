@@ -1,0 +1,491 @@
+package in.maitraautomobiles.store;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import com.sun.net.httpserver.HttpServer;
+import java.net.CookieManager;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Runs the real server and a real PostgreSQL, with a stand-in for Razorpay and email. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
+        "server.servlet.session.cookie.secure=false",
+        "app.secret=test-secret-test-secret-test-secret-1234", "app.admin-emails=Boss@Example.com",
+        "app.payments.mode=razorpay", "app.payments.key-id=rzp_test_x", "app.payments.key-secret=key-secret",
+        "app.payments.webhook-secret=hook-secret", "app.mail.mode=log"})
+class StoreFlowTest {
+    static final AtomicInteger ORDERS = new AtomicInteger();
+    static volatile boolean razorpayDown;
+    static volatile String lastOrderRequest;
+    static final HttpServer RAZORPAY = startRazorpay();
+
+    @DynamicPropertySource
+    static void razorpay(DynamicPropertyRegistry r) {
+        r.add("app.payments.api-url", () -> "http://localhost:" + RAZORPAY.getAddress().getPort());
+    }
+
+    static HttpServer startRazorpay() {
+        try {
+            HttpServer s = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+            s.createContext("/v1/orders", x -> {
+                lastOrderRequest = x.getRequestHeaders().getFirst("Authorization") + " "
+                        + new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                byte[] out = ("{\"id\":\"order_" + ORDERS.incrementAndGet() + "\"}").getBytes();
+                x.getResponseHeaders().add("Content-Type", "application/json");
+                x.sendResponseHeaders(razorpayDown ? 500 : 200, out.length);
+                x.getResponseBody().write(out);
+                x.close();
+            });
+            s.start();
+            return s;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @LocalServerPort int port;
+    @Autowired JdbcClient db;
+    @Autowired JsonMapper json;
+    @Autowired Bookings bookings;
+    @MockitoBean MailService mail;
+
+    @BeforeEach
+    void clean() {
+        db.sql("truncate users, login_codes, vehicles, bookings, payments, enquiries restart identity cascade").update();
+        razorpayDown = false;
+    }
+
+    // ---- A small browser: keeps cookies and sends the CSRF token, like the React app does.
+
+    record Reply(int status, JsonNode body, String text, HttpResponse<byte[]> raw) {}
+
+    class Browser {
+        final CookieManager cookies = new CookieManager();
+        final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
+
+        Browser() {
+            get("/api/config");
+        }
+
+        Reply get(String path) {
+            return sendWith(HttpRequest.newBuilder(uri(path)).GET(), http);
+        }
+
+        Reply post(String path, String body) {
+            return call("POST", path, body);
+        }
+
+        Reply call(String method, String path, String body) {
+            var r = HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString(body));
+            cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("XSRF-TOKEN"))
+                    .findFirst().ifPresent(c -> r.header("X-XSRF-TOKEN", c.getValue()));
+            return sendWith(r, http);
+        }
+
+        Browser login(String email) {
+            assertThat(post("/api/auth/code", "{\"email\":\"" + email + "\"}").status()).isEqualTo(200);
+            assertThat(post("/api/auth/verify", "{\"email\":\"" + email + "\",\"code\":\"" + sentCode(email) + "\"}").status())
+                    .isEqualTo(200);
+            get("/api/me");
+            return this;
+        }
+
+        /** Puts vehicles in the cart and starts a booking. */
+        JsonNode book(long... vehicleIds) {
+            for (long id : vehicleIds) {
+                assertThat(call("PUT", "/api/cart/" + id, "").status()).isEqualTo(200);
+            }
+            Reply r = post("/api/bookings", CONTACT);
+            assertThat(r.status()).as(r.text()).isEqualTo(200);
+            return r.body();
+        }
+
+        String startPayment(String number) {
+            Reply r = post("/api/bookings/" + number + "/pay", "");
+            assertThat(r.status()).as(r.text()).isEqualTo(200);
+            return r.body().path("orderId").asString();
+        }
+
+        Reply finishPayment(String number, String orderId, String paymentId) {
+            String signature = Hashing.hmacSha256("key-secret", orderId + "|" + paymentId);
+            return post("/api/bookings/" + number + "/payment",
+                    "{\"paymentId\":\"" + paymentId + "\",\"signature\":\"" + signature + "\"}");
+        }
+
+        String status(String number) {
+            return get("/api/bookings/" + number).body().path("status").asString();
+        }
+    }
+
+    static final String CONTACT = """
+            {"name":"Asha","phone":"9876543210","address":"12 MG Road","city":"Pune","state":"Maharashtra","pincode":"411001"}""";
+
+    URI uri(String path) {
+        return URI.create("http://localhost:" + port + path);
+    }
+
+    Reply send(HttpRequest.Builder r, HttpClient http) throws Exception {
+        var res = http.send(r.build(), HttpResponse.BodyHandlers.ofByteArray());
+        String text = new String(res.body(), StandardCharsets.UTF_8);
+        boolean isJson = res.headers().firstValue("Content-Type").orElse("").contains("json");
+        return new Reply(res.statusCode(), isJson ? json.readTree(text) : null, text, res);
+    }
+
+    Reply sendWith(HttpRequest.Builder r, HttpClient http) {
+        try {
+            return send(r, http);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    String sentCode(String email) {
+        var code = ArgumentCaptor.forClass(String.class);
+        verify(mail, org.mockito.Mockito.atLeastOnce()).sendLoginCode(eq(email.toLowerCase()), code.capture());
+        return code.getValue();
+    }
+
+    long vehicle(String name, int stock) {
+        return db.sql("""
+                insert into vehicles (name, brand, category, fuel, transmission, model_year, price, deposit, stock)
+                values (?, 'Test', 'SUV', 'PETROL', 'MANUAL', 2026, 1000000, 10000, ?) returning id""")
+                .params(name, stock).query(Long.class).single();
+    }
+
+    int stock(long id) {
+        return db.sql("select stock from vehicles where id = ?").param(id).query(Integer.class).single();
+    }
+
+    Reply webhook(String event, String orderId, String paymentId, long paise, String secret) {
+        String body = """
+                {"event":"%s","payload":{"payment":{"entity":{"id":"%s","order_id":"%s","amount":%d,"method":"upi","error_description":"Bank declined"}}}}"""
+                .formatted(event, paymentId, orderId, paise);
+        return sendWith(HttpRequest.newBuilder(uri("/api/webhooks/razorpay")).header("Content-Type", "application/json")
+                .header("X-Razorpay-Signature", Hashing.hmacSha256(secret, body))
+                .POST(HttpRequest.BodyPublishers.ofString(body)), HttpClient.newHttpClient());
+    }
+
+    // ---- Login
+
+    @Test
+    void codeLoginWorksOnceAndSessionEndsOnLogout() {
+        Browser b = new Browser().login("asha@example.com");
+        assertThat(b.get("/api/me").body().path("email").asString()).isEqualTo("asha@example.com");
+        assertThat(b.get("/api/me").body().path("admin").asBoolean()).isFalse();
+        assertThat(new Browser().post("/api/auth/verify",
+                "{\"email\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status()).isEqualTo(400);
+        assertThat(b.post("/api/auth/logout", "").status()).isEqualTo(204);
+        assertThat(b.get("/api/me").status()).isEqualTo(204);
+        assertThat(b.get("/api/cart").status()).isEqualTo(401);
+    }
+
+    @Test
+    void codeStopsWorkingAfterFiveWrongTriesAndCannotBeResentAtOnce() {
+        Browser b = new Browser();
+        b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}");
+        String right = sentCode("asha@example.com");
+        String wrong = right.equals("000000") ? "000001" : "000000";
+        for (int i = 0; i < 5; i++) {
+            assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + wrong + "\"}").status()).isEqualTo(400);
+        }
+        assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + right + "\"}").status()).isEqualTo(400);
+        assertThat(b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}").status()).isEqualTo(429);
+    }
+
+    @Test
+    void expiredCodeIsRefused() {
+        Browser b = new Browser();
+        b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}");
+        db.sql("update login_codes set expires_at = now() - interval '1 second'").update();
+        assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status())
+                .isEqualTo(400);
+    }
+
+    @Test
+    void requestsWithoutTheCsrfTokenAreRefused() {
+        Reply r = sendWith(HttpRequest.newBuilder(uri("/api/auth/code")).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"a@b.co\"}")), HttpClient.newHttpClient());
+        assertThat(r.status()).isIn(401, 403);
+        verify(mail, never()).sendLoginCode(any(), any());
+    }
+
+    // ---- Booking and payment
+
+    @Test
+    void successfulPaymentConfirmsTheBooking() {
+        long suv = vehicle("SUV", 2);
+        Browser b = new Browser().login("asha@example.com");
+        JsonNode booking = b.book(suv);
+        String number = booking.path("number").asString();
+        assertThat(booking.path("depositTotal").asLong()).isEqualTo(10000);
+        assertThat(stock(suv)).isEqualTo(1);
+
+        String order = b.startPayment(number);
+        assertThat(lastOrderRequest).contains("\"amount\":1000000").contains("\"currency\":\"INR\"").contains("Basic ");
+        assertThat(b.finishPayment(number, order, "pay_1").status()).isEqualTo(200);
+        // Razorpay reports the same payment again, twice.
+        assertThat(webhook("payment.captured", order, "pay_1", 1000000, "hook-secret").status()).isEqualTo(200);
+        assertThat(webhook("order.paid", order, "pay_1", 1000000, "hook-secret").status()).isEqualTo(200);
+
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
+        assertThat(stock(suv)).isEqualTo(1);
+        assertThat(b.get("/api/cart").body().size()).isZero();
+        assertThat(db.sql("select method from payments").query(String.class).list()).containsExactly("upi");
+        verify(mail, times(1)).sendQuietly(eq("asha@example.com"), contains("is confirmed"), anyString());
+        verify(mail, times(1)).sendQuietly(eq("boss@example.com"), contains("New booking"), anyString());
+        assertThat(b.post("/api/bookings/" + number + "/pay", "").status()).isEqualTo(409);
+    }
+
+    @Test
+    void wrongSignaturesNeverConfirmABooking() {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        String order = b.startPayment(number);
+        assertThat(b.post("/api/bookings/" + number + "/payment", "{\"paymentId\":\"pay_x\",\"signature\":\"abc\"}").status()).isEqualTo(400);
+        assertThat(webhook("payment.captured", order, "pay_x", 1000000, "guess").status()).isEqualTo(401);
+        assertThat(webhook("payment.captured", order, "pay_x", 100, "hook-secret").status()).isEqualTo(200);
+        assertThat(b.post("/api/bookings/" + number + "/demo-payment", "{\"success\":true}").status()).isEqualTo(404);
+        assertThat(b.status(number)).isEqualTo("PENDING_PAYMENT");
+    }
+
+    @Test
+    void failedPaymentKeepsTheCartAndCanBeRetried() {
+        long suv = vehicle("SUV", 1);
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(suv).path("number").asString();
+        String order = b.startPayment(number);
+        assertThat(b.post("/api/bookings/" + number + "/payment-failed", "{\"paymentId\":\"pay_bad\",\"reason\":\"Card declined\"}").status()).isEqualTo(200);
+        assertThat(webhook("payment.failed", order, "pay_bad", 1000000, "hook-secret").status()).isEqualTo(200);
+        assertThat(b.status(number)).isEqualTo("PENDING_PAYMENT");
+        assertThat(b.get("/api/cart").body().size()).isEqualTo(1);
+        assertThat(db.sql("select count(*) from payments where status = 'FAILED'").query(Long.class).single()).isEqualTo(1);
+
+        assertThat(b.startPayment(number)).isEqualTo(order);
+        b.finishPayment(number, order, "pay_good");
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
+        assertThat(stock(suv)).isZero();
+    }
+
+    @Test
+    void gatewayOutageTellsTheCustomerAndCanBeRetried() {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        razorpayDown = true;
+        Reply r = b.post("/api/bookings/" + number + "/pay", "");
+        assertThat(r.status()).isEqualTo(502);
+        assertThat(r.body().path("detail").asString()).contains("No money was taken");
+        razorpayDown = false;
+        b.startPayment(number);
+    }
+
+    @Test
+    void onlyOneOfManyCustomersGetsTheLastVehicle() throws Exception {
+        long last = vehicle("Last one", 1);
+        List<Browser> people = java.util.stream.IntStream.range(0, 4)
+                .mapToObj(i -> new Browser().login("person" + i + "@example.com")).toList();
+        people.forEach(p -> p.call("PUT", "/api/cart/" + last, ""));
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            List<Callable<Integer>> tries = people.stream()
+                    .map(p -> (Callable<Integer>) () -> p.post("/api/bookings", CONTACT).status()).toList();
+            List<Integer> results = pool.invokeAll(tries).stream().map(f -> {
+                try {
+                    return f.get();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }).toList();
+            assertThat(results).containsOnlyOnce(200).contains(409);
+        }
+        assertThat(stock(last)).isZero();
+    }
+
+    @Test
+    void holdEndsAndALatePaymentForASoldVehicleIsFlagged() {
+        long suv = vehicle("SUV", 1);
+        Browser asha = new Browser().login("asha@example.com");
+        String first = asha.book(suv).path("number").asString();
+        String order = asha.startPayment(first);
+        db.sql("update bookings set hold_expires_at = now() - interval '1 second'").update();
+        bookings.releaseExpiredHolds();
+        assertThat(asha.status(first)).isEqualTo("EXPIRED");
+        assertThat(stock(suv)).isEqualTo(1);
+
+        Browser ravi = new Browser().login("ravi@example.com");
+        String second = ravi.book(suv).path("number").asString();
+        ravi.finishPayment(second, ravi.startPayment(second), "pay_ravi");
+
+        assertThat(asha.post("/api/bookings/" + first + "/pay", "").status()).isEqualTo(409);
+        webhook("payment.captured", order, "pay_late", 1000000, "hook-secret");
+        assertThat(asha.status(first)).isEqualTo("CONFIRMED");
+        assertThat(stock(suv)).isZero();
+        assertThat(db.sql("select attention from bookings where number = ?").param(first).query(String.class).single())
+                .contains("no longer in stock");
+    }
+
+    @Test
+    void secondPaymentForTheSameBookingIsFlaggedForRefund() {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        String order = b.startPayment(number);
+        b.finishPayment(number, order, "pay_1");
+        webhook("payment.captured", order, "pay_2", 1000000, "hook-secret");
+        assertThat(db.sql("select attention from bookings").query(String.class).single()).contains("pay_2");
+    }
+
+    @Test
+    void checkingOutAgainDoesNotHoldTwoVehicles() {
+        long suv = vehicle("SUV", 3);
+        Browser b = new Browser().login("asha@example.com");
+        b.book(suv);
+        b.post("/api/bookings", CONTACT);
+        assertThat(stock(suv)).isEqualTo(2);
+    }
+
+    @Test
+    void customersCannotSeeOrPayForEachOthersBookings() {
+        Browser asha = new Browser().login("asha@example.com");
+        String number = asha.book(vehicle("SUV", 1)).path("number").asString();
+        Browser ravi = new Browser().login("ravi@example.com");
+        assertThat(ravi.get("/api/bookings/" + number).status()).isEqualTo(404);
+        assertThat(ravi.post("/api/bookings/" + number + "/pay", "").status()).isEqualTo(404);
+    }
+
+    @Test
+    void contactDetailsAreChecked() {
+        Browser b = new Browser().login("asha@example.com");
+        Reply r = b.post("/api/bookings", CONTACT.replace("9876543210", "123").replace("411001", "0"));
+        assertThat(r.status()).isEqualTo(400);
+        assertThat(r.body().path("detail").asString()).contains("10-digit").contains("PIN");
+    }
+
+    // ---- Admin
+
+    static final String VEHICLE = """
+            {"name":"New SUV","brand":"Test","category":"SUV","fuel":"DIESEL","transmission":"MANUAL","modelYear":2026,
+             "kmDriven":0,"colour":"Red","description":"","price":900000,"deposit":10000,"stock":1}""";
+
+    @Test
+    void onlyAdminsReachTheDashboard() {
+        assertThat(new Browser().get("/api/admin/overview").status()).isEqualTo(401);
+        Browser customer = new Browser().login("asha@example.com");
+        assertThat(customer.get("/api/admin/bookings").status()).isEqualTo(403);
+        assertThat(customer.post("/api/admin/vehicles", VEHICLE).status()).isEqualTo(403);
+        assertThat(new Browser().login("boss@example.com").get("/api/admin/overview").status()).isEqualTo(200);
+    }
+
+    @Test
+    void adminManagesVehiclesAndPhotos() throws Exception {
+        Browser admin = new Browser().login("boss@example.com");
+        long id = admin.post("/api/admin/vehicles", VEHICLE).body().path("id").asLong();
+        assertThat(admin.call("PUT", "/api/admin/vehicles/" + id, VEHICLE.replace("900000", "850000")).body().path("price").asLong()).isEqualTo(850000);
+        assertThat(admin.post("/api/admin/vehicles", VEHICLE.replace("\"deposit\":10000", "\"deposit\":9000000")).status()).isEqualTo(400);
+
+        byte[] png = new byte[64];
+        System.arraycopy(new byte[] {(byte) 0x89, 'P', 'N', 'G'}, 0, png, 0, 4);
+        Reply uploaded = upload(admin, id, png);
+        assertThat(uploaded.status()).as(uploaded.text()).isEqualTo(200);
+        long image = uploaded.body().path("imageIds").get(0).asLong();
+        Reply photo = new Browser().get("/api/images/" + image);
+        assertThat(photo.raw().body()).isEqualTo(png);
+        assertThat(photo.raw().headers().firstValue("Content-Type")).contains("image/png");
+        assertThat(upload(admin, id, "<svg onload=alert(1)>".getBytes()).status()).isEqualTo(400);
+
+        assertThat(admin.call("DELETE", "/api/admin/vehicles/" + id, "").status()).isEqualTo(200);
+        assertThat(admin.get("/api/vehicles/" + id).status()).isEqualTo(404);
+        assertThat(admin.get("/api/vehicles").body().size()).isZero();
+    }
+
+    Reply upload(Browser b, long id, byte[] data) throws Exception {
+        var body = new java.io.ByteArrayOutputStream();
+        body.write("--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\n\r\n".getBytes());
+        body.write(data);
+        body.write("\r\n--x--\r\n".getBytes());
+        String token = b.cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("XSRF-TOKEN")).findFirst().orElseThrow().getValue();
+        return send(HttpRequest.newBuilder(uri("/api/admin/vehicles/" + id + "/images"))
+                .header("Content-Type", "multipart/form-data; boundary=x").header("X-XSRF-TOKEN", token)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())), b.http);
+    }
+
+    @Test
+    void adminSeesCartsBookingsPaymentsAndExports() {
+        long suv = vehicle("SUV", 3);
+        long idle = vehicle("Idle", 3);
+        new Browser().login("ravi@example.com").call("PUT", "/api/cart/" + suv, "");
+        Browser asha = new Browser().login("asha@example.com");
+        String number = asha.book(suv).path("number").asString();
+
+        Browser admin = new Browser().login("boss@example.com");
+        JsonNode carts = admin.get("/api/admin/carts").body();
+        assertThat(carts.get(0).path("people").asLong()).isEqualTo(2);
+        assertThat(carts.get(1).path("vehicleId").asLong()).isEqualTo(idle);
+        assertThat(carts.get(1).path("people").asLong()).isZero();
+
+        asha.finishPayment(number, asha.startPayment(number), "pay_1");
+        JsonNode overview = admin.get("/api/admin/overview").body();
+        assertThat(overview.path("depositsToday").asLong()).isEqualTo(10000);
+        assertThat(overview.path("peopleWithCarts").asLong()).isEqualTo(1);
+        assertThat(overview.path("topVehicles").get(0).path("vehicleName").asString()).isEqualTo("Test SUV");
+        assertThat(admin.get("/api/admin/payments").body().get(0).path("paymentId").asString()).isEqualTo("pay_1");
+        assertThat(admin.get("/api/admin/customers").body().size()).isEqualTo(3);
+        assertThat(admin.get("/api/admin/bookings.csv").text()).contains(number).contains("\"990000\"");
+
+        assertThat(stock(suv)).isEqualTo(2);
+        assertThat(admin.call("PUT", "/api/admin/bookings/" + number + "/status", "{\"status\":\"READY\"}").status()).isEqualTo(200);
+        assertThat(admin.call("PUT", "/api/admin/bookings/" + number + "/status", "{\"status\":\"CANCELLED\"}").status()).isEqualTo(200);
+        assertThat(stock(suv)).isEqualTo(3);
+        assertThat(admin.call("PUT", "/api/admin/bookings/" + number + "/status", "{\"status\":\"READY\"}").status()).isEqualTo(409);
+    }
+
+    @Test
+    void enquiriesReachTheAdminAndAreLimited() {
+        long suv = vehicle("SUV", 1);
+        Browser guest = new Browser();
+        String enquiry = "{\"vehicleId\":" + suv + ",\"name\":\"Ravi\",\"phone\":\"+91 98765 43210\",\"message\":\"Test drive?\"}";
+        for (int i = 0; i < 5; i++) {
+            Reply r = guest.post("/api/enquiries", enquiry);
+            assertThat(r.status()).as(r.text()).isEqualTo(200);
+        }
+        assertThat(guest.post("/api/enquiries", enquiry).status()).isEqualTo(429);
+        Browser admin = new Browser().login("boss@example.com");
+        JsonNode first = admin.get("/api/admin/enquiries").body().get(0);
+        assertThat(first.path("vehicleName").asString()).isEqualTo("Test SUV");
+        assertThat(admin.call("PUT", "/api/admin/enquiries/" + first.path("id").asLong() + "/status", "{\"status\":\"CLOSED\"}").status()).isEqualTo(200);
+        assertThat(admin.get("/api/admin/overview").body().path("newEnquiries").asLong()).isEqualTo(4);
+    }
+
+    @Test
+    void exportedTextCannotRunAsASpreadsheetFormula() {
+        assertThat(AdminApi.csvCell("=HYPERLINK(\"x\")")).isEqualTo("\"'=HYPERLINK(\"\"x\"\")\"");
+        assertThat(AdminApi.csvCell(-5L)).isEqualTo("\"-5\"");
+        assertThat(AdminApi.csvCell("Pune")).isEqualTo("\"Pune\"");
+    }
+}

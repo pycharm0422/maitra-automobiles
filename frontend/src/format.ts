@@ -1,0 +1,22 @@
+import type { BookingStatus, Category, Fuel, Vehicle } from "./api";
+
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+export const rupees = (n: number) => inr.format(n);
+export const number = (n: number) => new Intl.NumberFormat("en-IN").format(n);
+
+const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const moment = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+export const date = (s: string) => day.format(new Date(s));
+export const dateTime = (s: string) => moment.format(new Date(s));
+
+export const CATEGORIES: Record<Category, string> = {
+  HATCHBACK: "Hatchback", SEDAN: "Sedan", SUV: "SUV", MPV: "MPV", MOTORCYCLE: "Motorcycle", SCOOTER: "Scooter", COMMERCIAL: "Pickup",
+};
+export const FUELS: Record<Fuel, string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric", HYBRID: "Hybrid" };
+export const GEARBOXES = { MANUAL: "Manual", AUTOMATIC: "Automatic" };
+export const STATUSES: Record<BookingStatus, string> = {
+  PENDING_PAYMENT: "Payment pending", EXPIRED: "Not paid", CONFIRMED: "Confirmed", READY: "Ready for delivery",
+  DELIVERED: "Delivered", CANCELLED: "Cancelled",
+};
+export const kilometres = (v: Vehicle) => (v.kmDriven === 0 ? "New" : `${number(v.kmDriven)} km`);
+export const fullName = (v: Vehicle) => `${v.brand} ${v.name}`;

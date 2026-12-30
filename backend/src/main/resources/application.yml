@@ -1,0 +1,71 @@
+spring:
+  application.name: maitra-store
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:maitra}?${DB_PARAMS:}
+    username: ${DB_USER:maitra}
+    password: ${DB_PASSWORD:maitra}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+  session:
+    timeout: 14d
+    jdbc:
+      initialize-schema: always
+      cleanup-cron: "0 0 * * * *"
+  servlet.multipart:
+    max-file-size: 3MB
+    max-request-size: 4MB
+server:
+  port: ${PORT:8080}
+  # The host's proxy adds the visitor's address and https to each request.
+  forward-headers-strategy: native
+  tomcat.threads.max: 30
+  servlet.session.cookie:
+    name: maitra_session
+    http-only: true
+    same-site: lax
+    secure: ${COOKIE_SECURE:true}
+    max-age: 14d
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # Random text of 32 or more characters. Login codes are hashed with it.
+  secret: ${APP_SECRET:}
+  # Comma-separated. These accounts become admins when they log in.
+  admin-emails: ${ADMIN_EMAILS:}
+  # Adds the 10 sample vehicles when the vehicles table is empty.
+  seed-samples: ${SEED_SAMPLES:false}
+  business:
+    name: Maitra Automobiles
+    phone: ${BUSINESS_PHONE:}
+    email: ${BUSINESS_EMAIL:}
+    address: ${BUSINESS_ADDRESS:}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+  payments:
+    # razorpay = real gateway (test or live keys). demo = a pretend payment screen, no money moves.
+    mode: ${PAYMENTS_MODE:razorpay}
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+    api-url: ${RAZORPAY_API_URL:https://api.razorpay.com}
+  mail:
+    # resend = send real email. log = print emails in the server log.
+    mode: ${MAIL_MODE:resend}
+    resend-key: ${RESEND_API_KEY:}
+    from: ${MAIL_FROM:Maitra Automobiles <no-reply@maitraautomobiles.in>}
+
+---
+# For working on your own computer: no accounts or keys needed.
+spring.config.activate.on-profile: dev
+server.servlet.session.cookie.secure: false
+app:
+  secret: local-development-only-secret-0123456789
+  admin-emails: ${ADMIN_EMAILS:admin@example.com}
+  seed-samples: true
+  payments.mode: ${PAYMENTS_MODE:demo}
+  mail.mode: ${MAIL_MODE:log}

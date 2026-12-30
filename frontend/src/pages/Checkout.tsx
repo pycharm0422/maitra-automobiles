@@ -1,0 +1,54 @@
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
+import { api, message, type Booking } from "../api";
+import { Field, Problem, useTitle } from "../components";
+import { fullName, rupees } from "../format";
+import { useStore } from "../store";
+import { Summary } from "./Cart";
+
+export function CheckoutPage() {
+  useTitle("Book");
+  const { me, cart } = useStore();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  if (!cart.length) return <Navigate to="/cart" replace />;
+  const deposit = cart.reduce((n, v) => n + v.deposit, 0);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const contact = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setProblem("");
+    try {
+      const b = await api<Booking>("POST", "/bookings", contact);
+      navigate(`/bookings/${b.number}`, { state: { pay: true } });
+    } catch (err) {
+      setProblem(message(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="two" onSubmit={submit}>
+      <div>
+        <h1>Your details</h1>
+        <p className="muted">We use these to call you about the balance and delivery.</p>
+        <Field label="Full name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
+        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required /></Field>
+        <Field label="Address"><textarea name="address" autoComplete="street-address" rows={2} maxLength={500} required /></Field>
+        <div className="row">
+          <Field label="City"><input name="city" autoComplete="address-level2" maxLength={80} required /></Field>
+          <Field label="State"><input name="state" autoComplete="address-level1" maxLength={80} required /></Field>
+          <Field label="PIN code"><input name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required /></Field>
+        </div>
+      </div>
+      <Summary items={cart}>
+        <ul className="plain">{cart.map((v) => <li key={v.id}>{fullName(v)}</li>)}</ul>
+        <Problem>{problem}</Problem>
+        <button className="button wide" disabled={busy}>Pay {rupees(deposit)} deposit</button>
+        <p className="muted small">We hold the vehicle for 30 minutes while you pay. See <Link to="/pages/refunds">cancellation and refunds</Link>.</p>
+      </Summary>
+    </form>
+  );
+}
