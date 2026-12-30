@@ -61,6 +61,7 @@ app:
     client-secret: ${GOOGLE_CLIENT_SECRET:}
   payments:
     # razorpay = real gateway (test or live keys). demo = a pretend payment screen, no money moves.
+    # auto = razorpay when there is a key, or else demo.
     mode: ${PAYMENTS_MODE:razorpay}
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}

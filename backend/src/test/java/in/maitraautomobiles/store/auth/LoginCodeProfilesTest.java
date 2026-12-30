@@ -53,6 +53,18 @@ class LoginCodeProfilesTest {
     }
 
     @Test
+    void aRazorpayKeyReplacesThePretendPaymentsInEveryTestProfile() {
+        for (String profile : new String[] {"dev", "test", "qa"}) {
+            app.withPropertyValues("spring.profiles.active=" + profile, "app.secret=0123456789012345678901234567890123456789",
+                    "app.payments.key-id= rzp_test_x ", "app.payments.key-secret=s").run(c -> {
+                AppProperties.Payments p = c.getBean(AppProperties.class).payments();
+                assertThat(p.mode()).as(profile).isEqualTo("razorpay");
+                assertThat(p.keyId()).isEqualTo("rzp_test_x");
+            });
+        }
+    }
+
+    @Test
     void prodTurnsOffEveryTestFeatureAndNeedsASecret() {
         app.withPropertyValues("spring.profiles.active=prod").run(c -> assertThat(c).hasFailed());
         app.withPropertyValues("spring.profiles.active=prod", "app.secret=0123456789012345678901234567890123456789").run(c -> {

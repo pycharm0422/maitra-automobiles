@@ -10,4 +10,7 @@ interface PaymentGateway {
 
     /** Asks the company to expect this amount and returns its order id. */
     String createOrder(String bookingNumber, long rupees);
+
+    /** Whether this company made the order. After a change of company, an unpaid booking needs a new one. */
+    boolean made(String orderId);
 }

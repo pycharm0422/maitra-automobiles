@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** What the customer's browser reports after Razorpay's window closes. */
 @RestController
-@ConditionalOnProperty(name = "app.payments.mode", havingValue = "razorpay")
+@OnPaymentMode("razorpay")
 class RazorpayController {
     record Success(@NotBlank @Size(max = 100) String paymentId, @NotBlank @Size(max = 200) String signature) {}
 

@@ -14,6 +14,6 @@ app:
     fixed-code: "123456"
     resend-seconds: 0
     codes-per-hour: 1000
-  payments.mode: ${PAYMENTS_MODE:demo}
+  payments.mode: ${PAYMENTS_MODE:auto}
   mail.mode: ${MAIL_MODE:log}
   sms.mode: ${SMS_MODE:log}

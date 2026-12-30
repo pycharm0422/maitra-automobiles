@@ -6,7 +6,6 @@ import in.maitraautomobiles.store.common.ApiException;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Razorpay calls this directly, so a payment counts even if the customer closed the browser. */
 @RestController
-@ConditionalOnProperty(name = "app.payments.mode", havingValue = "razorpay")
+@OnPaymentMode("razorpay")
 class RazorpayWebhookController {
     private static final Logger log = LoggerFactory.getLogger(RazorpayWebhookController.class);
 

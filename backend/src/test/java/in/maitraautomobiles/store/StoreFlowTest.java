@@ -49,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 class StoreFlowTest {
     static final AtomicInteger ORDERS = new AtomicInteger();
     static volatile boolean razorpayDown;
+    static volatile boolean keysRefused;
     static volatile String lastOrderRequest;
     static final HttpServer RAZORPAY = startRazorpay();
 
@@ -65,7 +66,7 @@ class StoreFlowTest {
                         + new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 byte[] out = ("{\"id\":\"order_" + ORDERS.incrementAndGet() + "\"}").getBytes();
                 x.getResponseHeaders().add("Content-Type", "application/json");
-                x.sendResponseHeaders(razorpayDown ? 500 : 200, out.length);
+                x.sendResponseHeaders(keysRefused ? 401 : razorpayDown ? 500 : 200, out.length);
                 x.getResponseBody().write(out);
                 x.close();
             });
@@ -87,6 +88,7 @@ class StoreFlowTest {
     void clean() {
         db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
         razorpayDown = false;
+        keysRefused = false;
     }
 
     // ---- A small browser: keeps cookies and sends the CSRF token, like the React app does.
@@ -397,6 +399,24 @@ class StoreFlowTest {
         assertThat(r.body().path("detail").asString()).contains("No money was taken");
         razorpayDown = false;
         b.startPayment(number);
+    }
+
+    @Test
+    void refusedKeysAreNotReportedAsAnOutage() {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        keysRefused = true;
+        Reply r = b.post("/api/bookings/" + number + "/pay", "");
+        assertThat(r.status()).isEqualTo(502);
+        assertThat(r.body().path("detail").asString()).contains("did not accept this store's keys");
+    }
+
+    @Test
+    void aBookingStartedWithPretendPaymentsGetsARealOrder() {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        db.sql("update bookings set provider_order_id = 'demo_old'").update();
+        assertThat(b.startPayment(number)).startsWith("order_");
     }
 
     @Test

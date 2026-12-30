@@ -9,6 +9,6 @@ app:
   # Ten 1s mean the same admin as nine.
   admin-phone-alias: "1111111111"
   seed-samples: ${SEED_SAMPLES:true}
-  payments.mode: ${PAYMENTS_MODE:demo}
+  payments.mode: ${PAYMENTS_MODE:auto}
   mail.mode: ${MAIL_MODE:log}
   sms.mode: ${SMS_MODE:log}

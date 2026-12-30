@@ -103,12 +103,15 @@ Without keys the store shows a pretend payment screen. To use Razorpay in its te
 keys in Razorpay's dashboard and put these lines in a file named `.env`:
 
 ```
-PAYMENTS_MODE=razorpay
 RAZORPAY_KEY_ID=rzp_test_...
 RAZORPAY_KEY_SECRET=...
 ```
 
-Then stop the store and start it again with the same command. The file works for dev, test and qa, and Git ignores it.
+Then stop the store and start it again with the same command. The file works for dev, test and qa, and Git ignores it. To go
+back to the pretend screen, add the line `PAYMENTS_MODE=demo`.
+
+The server log says which one is on, and names a missing or refused key:
+`docker compose -f docker-compose.test.yml logs store | grep -i "payments\|razorpay"`
 
 To let testers open qa from anywhere, host the same image a second time with `SPRING_PROFILES_ACTIVE=qa`, its own
 `APP_SECRET` and a separate database. Never point qa and prod at the same database. prod has no file here, because it runs

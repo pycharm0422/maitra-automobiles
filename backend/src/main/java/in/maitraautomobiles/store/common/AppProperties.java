@@ -13,7 +13,7 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
             throw new IllegalStateException("Set APP_SECRET to a random text of at least 32 characters");
         }
         if (!List.of("razorpay", "demo").contains(payments.mode())) {
-            throw new IllegalStateException("PAYMENTS_MODE must be razorpay or demo");
+            throw new IllegalStateException("PAYMENTS_MODE must be razorpay, demo or auto");
         }
         if (!List.of("resend", "log").contains(mail.mode())) {
             throw new IllegalStateException("MAIL_MODE must be resend or log");
@@ -42,6 +42,19 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
     }
 
     public record Payments(String mode, String keyId, String keySecret, String webhookSecret, String apiUrl) {
+        public Payments {
+            // Keys are pasted by hand, so spaces around them are ignored.
+            keyId = keyId.strip();
+            keySecret = keySecret.strip();
+            webhookSecret = webhookSecret.strip();
+            mode = choose(mode, keyId);
+        }
+
+        /** "auto" means Razorpay once there is a key, and the pretend payment screen until then. */
+        public static String choose(String mode, String keyId) {
+            return !mode.equals("auto") ? mode : keyId.isBlank() ? "demo" : "razorpay";
+        }
+
         public boolean demo() {
             return mode.equals("demo");
         }

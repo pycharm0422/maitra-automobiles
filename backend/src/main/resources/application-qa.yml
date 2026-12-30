@@ -11,8 +11,8 @@ app:
   admin-phone-alias: "1111111111"
   seed-samples: ${SEED_SAMPLES:true}
   enquiries-per-hour: 100
-  # demo = the pretend payment screen. razorpay = Razorpay with test keys. Live keys are refused.
-  payments.mode: ${PAYMENTS_MODE:demo}
+  # auto = Razorpay when RAZORPAY_KEY_ID is set, or else the pretend payment screen. Live keys are refused.
+  payments.mode: ${PAYMENTS_MODE:auto}
   # log = codes and emails are in the server log. resend = real email.
   mail.mode: ${MAIL_MODE:log}
   sms.mode: ${SMS_MODE:log}

@@ -25,7 +25,7 @@ class PaymentService {
     Checkout start(Booking booking) {
         Booking b = bookings.prepare(booking);
         String orderId = b.providerOrderId();
-        if (orderId == null) {
+        if (orderId == null || !gateway.made(orderId)) {
             orderId = gateway.createOrder(b.number(), b.depositTotal());
             bookings.saveProviderOrder(b, orderId);
         }

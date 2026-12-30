@@ -5,7 +5,6 @@ import in.maitraautomobiles.store.booking.Booking;
 import in.maitraautomobiles.store.booking.BookingService;
 import in.maitraautomobiles.store.common.ApiException;
 import java.util.UUID;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** The buttons on the pretend payment screen. This does not exist when real payments are on. */
 @RestController
-@ConditionalOnProperty(name = "app.payments.mode", havingValue = "demo")
+@OnPaymentMode("demo")
 class DemoPaymentController {
     record Choice(boolean success) {}
 
