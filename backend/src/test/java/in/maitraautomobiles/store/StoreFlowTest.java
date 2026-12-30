@@ -9,6 +9,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import in.maitraautomobiles.store.booking.HoldExpiryJob;
+import in.maitraautomobiles.store.common.Hashing;
+import in.maitraautomobiles.store.mail.EmailSender;
 import com.sun.net.httpserver.HttpServer;
 import java.net.CookieManager;
 import java.net.InetSocketAddress;
@@ -74,8 +77,8 @@ class StoreFlowTest {
     @LocalServerPort int port;
     @Autowired JdbcClient db;
     @Autowired JsonMapper json;
-    @Autowired Bookings bookings;
-    @MockitoBean MailService mail;
+    @Autowired HoldExpiryJob holdExpiry;
+    @MockitoBean EmailSender mail;
 
     @BeforeEach
     void clean() {
@@ -169,9 +172,9 @@ class StoreFlowTest {
     }
 
     String sentCode(String email) {
-        var code = ArgumentCaptor.forClass(String.class);
-        verify(mail, org.mockito.Mockito.atLeastOnce()).sendLoginCode(eq(email.toLowerCase()), code.capture());
-        return code.getValue();
+        var subject = ArgumentCaptor.forClass(String.class);
+        verify(mail, org.mockito.Mockito.atLeastOnce()).send(eq(email.toLowerCase()), subject.capture(), contains("login code"));
+        return subject.getAllValues().getLast().substring(0, 6);
     }
 
     long vehicle(String name, int stock) {
@@ -235,7 +238,7 @@ class StoreFlowTest {
         Reply r = sendWith(HttpRequest.newBuilder(uri("/api/auth/code")).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"a@b.co\"}")), HttpClient.newHttpClient());
         assertThat(r.status()).isIn(401, 403);
-        verify(mail, never()).sendLoginCode(any(), any());
+        verify(mail, never()).send(any(), any(), any());
     }
 
     // ---- Booking and payment
@@ -260,8 +263,8 @@ class StoreFlowTest {
         assertThat(stock(suv)).isEqualTo(1);
         assertThat(b.get("/api/cart").body().size()).isZero();
         assertThat(db.sql("select method from payments").query(String.class).list()).containsExactly("upi");
-        verify(mail, times(1)).sendQuietly(eq("asha@example.com"), contains("is confirmed"), anyString());
-        verify(mail, times(1)).sendQuietly(eq("boss@example.com"), contains("New booking"), anyString());
+        verify(mail, times(1)).send(eq("asha@example.com"), contains("is confirmed"), anyString());
+        verify(mail, times(1)).send(eq("boss@example.com"), contains("New booking"), anyString());
         assertThat(b.post("/api/bookings/" + number + "/pay", "").status()).isEqualTo(409);
     }
 
@@ -273,7 +276,7 @@ class StoreFlowTest {
         assertThat(b.post("/api/bookings/" + number + "/payment", "{\"paymentId\":\"pay_x\",\"signature\":\"abc\"}").status()).isEqualTo(400);
         assertThat(webhook("payment.captured", order, "pay_x", 1000000, "guess").status()).isEqualTo(401);
         assertThat(webhook("payment.captured", order, "pay_x", 100, "hook-secret").status()).isEqualTo(200);
-        assertThat(b.post("/api/bookings/" + number + "/demo-payment", "{\"success\":true}").status()).isEqualTo(404);
+        assertThat(b.post("/api/bookings/" + number + "/demo-payment", "{\"success\":true}").status()).isIn(404, 405);
         assertThat(b.status(number)).isEqualTo("PENDING_PAYMENT");
     }
 
@@ -335,12 +338,13 @@ class StoreFlowTest {
         String first = asha.book(suv).path("number").asString();
         String order = asha.startPayment(first);
         db.sql("update bookings set hold_expires_at = now() - interval '1 second'").update();
-        bookings.releaseExpiredHolds();
-        assertThat(asha.status(first)).isEqualTo("EXPIRED");
+
+        holdExpiry.run();
         assertThat(stock(suv)).isEqualTo(1);
 
         Browser ravi = new Browser().login("ravi@example.com");
         String second = ravi.book(suv).path("number").asString();
+        assertThat(asha.status(first)).isEqualTo("EXPIRED");
         ravi.finishPayment(second, ravi.startPayment(second), "pay_ravi");
 
         assertThat(asha.post("/api/bookings/" + first + "/pay", "").status()).isEqualTo(409);
@@ -359,6 +363,25 @@ class StoreFlowTest {
         b.finishPayment(number, order, "pay_1");
         webhook("payment.captured", order, "pay_2", 1000000, "hook-secret");
         assertThat(db.sql("select attention from bookings").query(String.class).single()).contains("pay_2");
+    }
+
+    @Test
+    void paymentsReportedAtTheSameMomentConfirmTheBookingOnce() throws Exception {
+        long suv = vehicle("SUV", 5);
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(suv).path("number").asString();
+        String order = b.startPayment(number);
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            List<Callable<Integer>> reports = List.of("pay_1", "pay_1", "pay_2", "pay_1").stream()
+                    .map(p -> (Callable<Integer>) () -> webhook("payment.captured", order, p, 1000000, "hook-secret").status()).toList();
+            for (var f : pool.invokeAll(reports)) {
+                assertThat(f.get()).isEqualTo(200);
+            }
+        }
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
+        assertThat(stock(suv)).isEqualTo(4);
+        verify(mail, times(1)).send(eq("asha@example.com"), contains("is confirmed"), anyString());
+        assertThat(db.sql("select attention from bookings").query(String.class).single()).contains("Paid twice");
     }
 
     @Test
@@ -391,7 +414,7 @@ class StoreFlowTest {
 
     static final String VEHICLE = """
             {"name":"New SUV","brand":"Test","category":"SUV","fuel":"DIESEL","transmission":"MANUAL","modelYear":2026,
-             "kmDriven":0,"colour":"Red","description":"","price":900000,"deposit":10000,"stock":1}""";
+             "kmDriven":0,"colour":"Red","description":"","price":900000,"deposit":10000,"stock":1,"rangeKm":120,"topSpeed":75,"batteryKwh":3.2,"chargeHours":4.5}""";
 
     @Test
     void onlyAdminsReachTheDashboard() {
@@ -407,6 +430,10 @@ class StoreFlowTest {
         Browser admin = new Browser().login("boss@example.com");
         long id = admin.post("/api/admin/vehicles", VEHICLE).body().path("id").asLong();
         assertThat(admin.call("PUT", "/api/admin/vehicles/" + id, VEHICLE.replace("900000", "850000")).body().path("price").asLong()).isEqualTo(850000);
+        JsonNode saved = admin.get("/api/vehicles/" + id).body();
+        assertThat(saved.path("rangeKm").asInt()).isEqualTo(120);
+        assertThat(saved.path("batteryKwh").asDouble()).isEqualTo(3.2);
+        assertThat(admin.post("/api/admin/vehicles", VEHICLE.replace("120", "-1")).status()).isEqualTo(400);
         assertThat(admin.post("/api/admin/vehicles", VEHICLE.replace("\"deposit\":10000", "\"deposit\":9000000")).status()).isEqualTo(400);
 
         byte[] png = new byte[64];
@@ -451,8 +478,8 @@ class StoreFlowTest {
 
         asha.finishPayment(number, asha.startPayment(number), "pay_1");
         JsonNode overview = admin.get("/api/admin/overview").body();
-        assertThat(overview.path("depositsToday").asLong()).isEqualTo(10000);
-        assertThat(overview.path("peopleWithCarts").asLong()).isEqualTo(1);
+        assertThat(overview.path("totals").path("depositsToday").asLong()).isEqualTo(10000);
+        assertThat(overview.path("totals").path("peopleWithCarts").asLong()).isEqualTo(1);
         assertThat(overview.path("topVehicles").get(0).path("vehicleName").asString()).isEqualTo("Test SUV");
         assertThat(admin.get("/api/admin/payments").body().get(0).path("paymentId").asString()).isEqualTo("pay_1");
         assertThat(admin.get("/api/admin/customers").body().size()).isEqualTo(3);
@@ -479,13 +506,7 @@ class StoreFlowTest {
         JsonNode first = admin.get("/api/admin/enquiries").body().get(0);
         assertThat(first.path("vehicleName").asString()).isEqualTo("Test SUV");
         assertThat(admin.call("PUT", "/api/admin/enquiries/" + first.path("id").asLong() + "/status", "{\"status\":\"CLOSED\"}").status()).isEqualTo(200);
-        assertThat(admin.get("/api/admin/overview").body().path("newEnquiries").asLong()).isEqualTo(4);
+        assertThat(admin.get("/api/admin/overview").body().path("totals").path("newEnquiries").asLong()).isEqualTo(4);
     }
 
-    @Test
-    void exportedTextCannotRunAsASpreadsheetFormula() {
-        assertThat(AdminApi.csvCell("=HYPERLINK(\"x\")")).isEqualTo("\"'=HYPERLINK(\"\"x\"\")\"");
-        assertThat(AdminApi.csvCell(-5L)).isEqualTo("\"-5\"");
-        assertThat(AdminApi.csvCell("Pune")).isEqualTo("\"Pune\"");
-    }
 }

@@ -1,0 +1,56 @@
+package in.maitraautomobiles.store.auth;
+
+import java.util.Optional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class LoginCodeRepository {
+    record StoredCode(long id, String codeHash) {}
+
+    private final JdbcClient db;
+
+    LoginCodeRepository(JdbcClient db) {
+        this.db = db;
+    }
+
+    long sentToEmail(String email, int withinSeconds) {
+        return db.sql("select count(*) from login_codes where email = ? and created_at > now() - make_interval(secs => ?)")
+                .params(email, withinSeconds).query(Long.class).single();
+    }
+
+    long sentFromIp(String ip, int withinSeconds) {
+        return db.sql("select count(*) from login_codes where ip = ? and created_at > now() - make_interval(secs => ?)")
+                .params(ip, withinSeconds).query(Long.class).single();
+    }
+
+    long add(String email, String codeHash, String ip) {
+        return db.sql("""
+                insert into login_codes (email, code_hash, ip, expires_at)
+                values (?, ?, ?, now() + interval '10 minutes') returning id""")
+                .params(email, codeHash, ip).query(Long.class).single();
+    }
+
+    /** Counts a try and reads the newest code in one statement, which stops parallel guessing. */
+    Optional<StoredCode> tryNewest(String email, int maxAttempts) {
+        return db.sql("""
+                update login_codes set attempts = attempts + 1
+                where id = (select id from login_codes where email = ? order by id desc limit 1)
+                  and used_at is null and expires_at > now() and attempts < ?
+                returning id, code_hash""")
+                .params(email, maxAttempts).query(StoredCode.class).optional();
+    }
+
+    /** Returns false when the code had already been used. */
+    boolean markUsed(long id) {
+        return db.sql("update login_codes set used_at = now() where id = ? and used_at is null").param(id).update() == 1;
+    }
+
+    void delete(long id) {
+        db.sql("delete from login_codes where id = ?").param(id).update();
+    }
+
+    void deleteOld() {
+        db.sql("delete from login_codes where created_at < now() - interval '1 day'").update();
+    }
+}

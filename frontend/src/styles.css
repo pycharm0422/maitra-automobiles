@@ -49,8 +49,8 @@ input[type=checkbox] { width: auto; } input[type=file] { border: 0; padding: .3r
 .plate-electric { background: var(--green); color: #fff; } .plate-commercial { background: var(--yellow); } .plate-large { font-size: 1.35rem; }
 
 .intro { max-width: 46rem; margin-bottom: 1.5rem; } .intro h1 { font-size: clamp(2rem, 5.5vw, 3.2rem); } .intro p { font-size: 1.15rem; }
-.filters { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; }
-.chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .75rem; } .filters input { flex: 1 1 16rem; } .filters select { flex: 0 1 auto; width: auto; }
+.chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem; }
 .chips button { padding: .3rem .85rem; border: 1px solid #98a2b0; border-radius: 4px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
 .chips button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .result-count { margin: 1rem 0 .6rem; color: var(--muted); }
@@ -93,7 +93,7 @@ dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; bord
 
 @media (max-width: 760px) {
   main { padding-top: 1.25rem; } .vehicle, .two { grid-template-columns: minmax(0, 1fr); } .summary { position: static; }
-  .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: 1 / -1; } .specs { grid-template-columns: repeat(2, 1fr); }
+  .filters select { flex: 1; } .specs { grid-template-columns: repeat(2, 1fr); }
   /* On phones the price and booking button come straight after the photo. */
   .vehicle { gap: 1rem; } .vehicle > div { display: contents; } .vehicle .specs, .vehicle .description { order: 1; margin: 0; }
   .lines li { flex-wrap: wrap; } .lines .picture { width: 90px; }

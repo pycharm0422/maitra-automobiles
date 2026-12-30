@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api, get, message, type Booking, type Checkout } from "../api";
 import { Plate, Problem, Status, Waiting, useTitle } from "../components";
 import { date, rupees } from "../format";
-import { payWithRazorpay, type Outcome } from "../payment";
+import { openPaymentWindow, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
 
@@ -12,7 +12,7 @@ export function Bookings() {
   const { data, error } = useLoad(() => get<Booking[]>("/bookings"));
   if (error) return <Problem>{error}</Problem>;
   if (!data) return <Waiting />;
-  if (!data.length) return <section className="narrow"><h1>No bookings yet</h1><p>Your bookings and their status will show here.</p><Link className="button" to="/">See all vehicles</Link></section>;
+  if (!data.length) return <section className="narrow"><h1>No bookings yet</h1><p>Your bookings and their status will show here.</p><Link className="button" to="/">See all scooters</Link></section>;
   return (
     <section>
       <h1>My bookings</h1>
@@ -35,7 +35,6 @@ export function BookingPage() {
   const { data: b, error, setData } = useLoad(() => get<Booking>(`/bookings/${number}`), number);
   const [outcome, setOutcome] = useState<Outcome>();
   const [busy, setBusy] = useState(false);
-  const [demo, setDemo] = useState<(success: boolean) => void>();
   const location = useLocation();
   const navigate = useNavigate();
   const started = useRef(false);
@@ -46,14 +45,7 @@ export function BookingPage() {
     setOutcome(undefined);
     try {
       const checkout = await api<Checkout>("POST", `/bookings/${booking.number}/pay`);
-      if (checkout.mode === "demo") {
-        const success = await new Promise<boolean>((resolve) => setDemo(() => resolve));
-        setDemo(undefined);
-        await api("POST", `/bookings/${booking.number}/demo-payment`, { success });
-        setOutcome(success ? { paid: true } : { paid: false, reason: "The bank declined the payment (demo)." });
-      } else {
-        setOutcome(await payWithRazorpay(checkout, booking, me?.email ?? ""));
-      }
+      setOutcome(await openPaymentWindow({ checkout, booking, email: me?.email ?? "" }));
     } catch (e) {
       setOutcome({ paid: false, reason: message(e) });
     }
@@ -97,21 +89,6 @@ export function BookingPage() {
         {unpaid ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} deposit`}</button>
           : <p className="muted">Paid on {date(b.paidAt!)}.</p>}
       </Summary>
-      {demo && <DemoPayment amount={b.depositTotal} choose={demo} />}
     </section>
-  );
-}
-
-function DemoPayment({ amount, choose }: { amount: number; choose: (success: boolean) => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
-  return (
-    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); choose(false); }}>
-      <h2>Test payment</h2>
-      <p>This stands in for Razorpay until your account is connected. No money moves.</p>
-      <p className="card-price">{rupees(amount)}</p>
-      <button className="button wide" onClick={() => choose(true)}>Pay successfully</button>
-      <button className="button quiet wide" onClick={() => choose(false)}>Make the payment fail</button>
-    </dialog>
   );
 }

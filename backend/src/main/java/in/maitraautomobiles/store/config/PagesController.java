@@ -1,0 +1,14 @@
+package in.maitraautomobiles.store.config;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+/** React draws these pages in the browser, so each address serves the same file. */
+@Controller
+class PagesController {
+    @GetMapping({"/", "/vehicles/{id}", "/login", "/login/done", "/cart", "/checkout", "/bookings", "/bookings/{number}",
+            "/pages/{page}", "/admin", "/admin/{section}"})
+    String app() {
+        return "forward:/index.html";
+    }
+}

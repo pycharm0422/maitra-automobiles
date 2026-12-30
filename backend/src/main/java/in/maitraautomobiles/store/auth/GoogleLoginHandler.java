@@ -1,0 +1,36 @@
+package in.maitraautomobiles.store.auth;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.stereotype.Component;
+
+/** Turns a finished Google sign-in into the store's own session. */
+@Component
+public class GoogleLoginHandler implements AuthenticationSuccessHandler {
+    public static final String FAILED = "/login?error=google";
+
+    private final AccountService accounts;
+    private final SessionOpener sessions;
+
+    GoogleLoginHandler(AccountService accounts, SessionOpener sessions) {
+        this.accounts = accounts;
+        this.sessions = sessions;
+    }
+
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+                                        Authentication authentication) throws IOException {
+        OidcUser person = (OidcUser) authentication.getPrincipal();
+        if (!Boolean.TRUE.equals(person.getEmailVerified())) {
+            request.getSession().invalidate();
+            response.sendRedirect(FAILED);
+            return;
+        }
+        sessions.open(accounts.signIn(person.getEmail(), person.getFullName()), request, response);
+        response.sendRedirect("/login/done");
+    }
+}

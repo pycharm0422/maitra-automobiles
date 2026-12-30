@@ -18,7 +18,7 @@ export function PolicyPage() {
 
   const pages: Record<string, [string, ReactNode]> = {
     about: ["About us", <>
-      <p>Maitra Automobiles sells cars, SUVs, two-wheelers and small commercial vehicles. You can choose a vehicle here, hold it with a deposit and complete the purchase with us directly.</p>
+      <p>Maitra Automobiles sells electric scooters. You can choose one here, hold it with a deposit and complete the purchase with us directly.</p>
       <p><Todo>a few lines about the business, such as where it is and when it started</Todo></p></>],
     contact: ["Contact us", <>{contact}<p>To ask about a vehicle, open its page and choose “Ask a question first”.</p></>],
     pricing: ["Pricing", <>

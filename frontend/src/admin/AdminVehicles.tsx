@@ -1,9 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { api, get, message, type Vehicle } from "../api";
 import { Field, Problem, VehiclePicture, Waiting } from "../components";
-import { CATEGORIES, FUELS, GEARBOXES, fullName, rupees } from "../format";
+import { CATEGORIES, FUELS, GEARBOXES, fullName, rupees, summary } from "../format";
 import { useLoad } from "../store";
-import { Table } from "./Admin";
+import { shrink } from "./shrink";
+import { Table } from "./Table";
 
 export function AdminVehicles() {
   const { data, error, setData, reload } = useLoad(() => get<Vehicle[]>("/vehicles"));
@@ -25,12 +26,12 @@ export function AdminVehicles() {
   }
 
   return <>
-    <div className="toolbar"><button className="button" onClick={() => setEditing("new")}>Add a vehicle</button></div>
+    <div className="toolbar"><button className="button" onClick={() => setEditing("new")}>Add a scooter</button></div>
     <Problem>{problem}</Problem>
-    <Table head={["", "Vehicle", "Price", "Deposit", "Stock", ""]} empty="No vehicles yet. Add the first one.">
+    <Table head={["", "Vehicle", "Price", "Deposit", "Stock", ""]} empty="No scooters yet. Add the first one.">
       {data.map((v) => <tr key={v.id}>
         <td className="tiny"><VehiclePicture vehicle={v} /></td>
-        <td>{fullName(v)}<small>{CATEGORIES[v.category]}, {FUELS[v.fuel]}, {v.modelYear}</small></td>
+        <td>{fullName(v)}<small>{v.modelYear}, {summary(v)}</small></td>
         <td className="num">{rupees(v.price)}</td><td className="num">{rupees(v.deposit)}</td><td className="num">{v.stock}</td>
         <td className="actions"><button className="link" aria-label={`Edit ${fullName(v)}`} onClick={() => setEditing(v)}>Edit</button>
           <button className="link danger" aria-label={`Delete ${fullName(v)}`} onClick={() => remove(v)}>Delete</button></td>
@@ -38,6 +39,8 @@ export function AdminVehicles() {
     </Table>
   </>;
 }
+
+const optional = (text: string) => (text ? +text : null);
 
 function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; close: () => void; created: (v: Vehicle) => void }) {
   const [current, setCurrent] = useState(vehicle);
@@ -59,7 +62,8 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const input = { ...f, modelYear: +f.modelYear, kmDriven: +f.kmDriven, price: +f.price, deposit: +f.deposit, stock: +f.stock };
+    const input = { ...f, modelYear: +f.modelYear, kmDriven: +f.kmDriven, price: +f.price, deposit: +f.deposit, stock: +f.stock,
+      rangeKm: optional(f.rangeKm), topSpeed: optional(f.topSpeed), batteryKwh: optional(f.batteryKwh), chargeHours: optional(f.chargeHours) };
     run(async () => {
       const v = await api<Vehicle>(current ? "PUT" : "POST", current ? `/admin/vehicles/${current.id}` : "/admin/vehicles", input);
       if (!current) created(v);
@@ -82,8 +86,8 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
   const v = current;
   return (
     <div className="vehicle-form">
-      <button className="link" onClick={close}>Back to all vehicles</button>
-      <h2>{v ? `Edit ${fullName(v)}` : "Add a vehicle"}</h2>
+      <button className="link" onClick={close}>Back to all scooters</button>
+      <h2>{v ? `Edit ${fullName(v)}` : "Add a scooter"}</h2>
       <form onSubmit={submit} onChange={() => setSaved(false)}>
         <div className="row">
           <Field label="Brand"><input name="brand" defaultValue={v?.brand} maxLength={60} required /></Field>
@@ -91,14 +95,20 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
           <Field label="Colour"><input name="colour" defaultValue={v?.colour} maxLength={60} /></Field>
         </div>
         <div className="row">
-          <Pick label="Type" name="category" options={CATEGORIES} value={v?.category} />
-          <Pick label="Fuel" name="fuel" options={FUELS} value={v?.fuel} />
-          <Pick label="Gearbox" name="transmission" options={GEARBOXES} value={v?.transmission} />
+          <Pick label="Type" name="category" options={CATEGORIES} value={v?.category ?? "SCOOTER"} />
+          <Pick label="Fuel" name="fuel" options={FUELS} value={v?.fuel ?? "ELECTRIC"} />
+          <Pick label="Gearbox" name="transmission" options={GEARBOXES} value={v?.transmission ?? "AUTOMATIC"} />
         </div>
         <div className="row">
           <Field label="Model year"><input name="modelYear" type="number" min={1950} max={2100} defaultValue={v?.modelYear ?? new Date().getFullYear()} required /></Field>
           <Field label="Kilometres driven" hint="0 for a new vehicle"><input name="kmDriven" type="number" min={0} max={9999999} defaultValue={v?.kmDriven ?? 0} required /></Field>
           <Field label="In stock" hint="Not counting vehicles already booked"><input name="stock" type="number" min={0} max={9999} defaultValue={v?.stock ?? 1} required /></Field>
+        </div>
+        <div className="row">
+          <Field label="Range (km)" hint="On one full charge"><input name="rangeKm" type="number" min={1} max={2000} defaultValue={v?.rangeKm ?? ""} /></Field>
+          <Field label="Top speed (km/h)"><input name="topSpeed" type="number" min={1} max={500} defaultValue={v?.topSpeed ?? ""} /></Field>
+          <Field label="Battery (kWh)"><input name="batteryKwh" type="number" min={0.1} max={999} step={0.01} defaultValue={v?.batteryKwh ?? ""} /></Field>
+          <Field label="Full charge (hours)"><input name="chargeHours" type="number" min={0.1} max={99} step={0.1} defaultValue={v?.chargeHours ?? ""} /></Field>
         </div>
         <div className="row">
           <Field label="Full price (₹)"><input name="price" type="number" min={1} max={999999999} defaultValue={v?.price} required /></Field>
@@ -107,7 +117,7 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
         <Field label="Description"><textarea name="description" rows={5} maxLength={5000} defaultValue={v?.description} /></Field>
         <Problem>{problem}</Problem>
         {saved && <p className="notice" role="status">Saved.</p>}
-        <button className="button" disabled={busy}>{v ? "Save changes" : "Add vehicle"}</button>
+        <button className="button" disabled={busy}>{v ? "Save changes" : "Add scooter"}</button>
       </form>
       <h2>Photos</h2>
       {v ? <>
@@ -124,19 +134,4 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
 
 function Pick({ label, name, options, value }: { label: string; name: string; options: Record<string, string>; value?: string }) {
   return <Field label={label}><select name={name} defaultValue={value}>{Object.entries(options).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>;
-}
-
-/** Phone photos are several MB. This makes them at most 1600 pixels wide, so the store stays quick and small. */
-async function shrink(file: File): Promise<File> {
-  const image = await createImageBitmap(file).catch(() => { throw new Error(`${file.name} is not a photo we can read. Use JPG, PNG or WebP.`); });
-  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-  return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
 }

@@ -1,0 +1,50 @@
+package in.maitraautomobiles.store.payment;
+
+import in.maitraautomobiles.store.booking.Booking;
+import in.maitraautomobiles.store.booking.BookingPayments;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The steps of a payment that are the same for every payment company. */
+@Service
+class PaymentService {
+    /** What the browser needs to open the payment window. The amount is in paise. */
+    record Checkout(String mode, String keyId, String orderId, long amount, String bookingNumber) {}
+
+    private final PaymentGateway gateway;
+    private final PaymentRepository payments;
+    private final BookingPayments bookings;
+
+    PaymentService(PaymentGateway gateway, PaymentRepository payments, BookingPayments bookings) {
+        this.gateway = gateway;
+        this.payments = payments;
+        this.bookings = bookings;
+    }
+
+    /** A retry uses the same order, so the company itself can refuse to take the money twice. */
+    Checkout start(Booking booking) {
+        Booking b = bookings.prepare(booking);
+        String orderId = b.providerOrderId();
+        if (orderId == null) {
+            orderId = gateway.createOrder(b.number(), b.depositTotal());
+            bookings.saveProviderOrder(b, orderId);
+        }
+        return new Checkout(gateway.mode(), gateway.publicKey(), orderId, b.depositTotal() * 100, b.number());
+    }
+
+    /**
+     * Call this only for a payment that has been verified. The browser and the company both report each payment, so a
+     * repeat changes nothing.
+     */
+    @Transactional
+    public void succeeded(Booking booking, String paymentId, String method) {
+        if (payments.addSuccess(booking.id(), paymentId, booking.depositTotal(), method)) {
+            bookings.confirm(booking.id(), paymentId);
+        }
+    }
+
+    /** Keeps a record of a failed try. The vehicles stay held, so the customer can try again. */
+    void failed(Booking booking, String paymentId, String method, String reason) {
+        payments.addFailure(booking.id(), paymentId, booking.depositTotal(), method, reason);
+    }
+}

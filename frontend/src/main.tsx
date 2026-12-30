@@ -28,11 +28,11 @@ function Layout() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {config?.demoPayments && <p className="demo-strip">Test store. Vehicles are samples and no real money is taken.</p>}
+      {config?.demoPayments && <p className="demo-strip">Test store. Scooters are samples and no real money is taken.</p>}
       <header className="top">
         <Link to="/" className="logo">Maitra <span>Automobiles</span></Link>
         <nav aria-label="Main">
-          <NavLink to="/" end>Vehicles</NavLink>
+          <NavLink to="/" end>Scooters</NavLink>
           {me && <NavLink to="/bookings">My bookings</NavLink>}
           {me?.admin && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/cart">Cart{cart.length > 0 && <b className="count" aria-label={`${cart.length} in cart`}>{cart.length}</b>}</NavLink>
@@ -71,7 +71,7 @@ function LoggedIn({ admin, children }: { admin?: boolean; children: ReactNode })
 
 function NotFound() {
   useTitle("Page not found");
-  return <section className="narrow"><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link className="button" to="/">See all vehicles</Link></section>;
+  return <section className="narrow"><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link className="button" to="/">See all scooters</Link></section>;
 }
 
 createRoot(document.getElementById("root")!).render(

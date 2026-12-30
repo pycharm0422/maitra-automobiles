@@ -6,6 +6,8 @@ export interface Vehicle {
   id: number; name: string; brand: string; category: Category; fuel: Fuel; transmission: "MANUAL" | "AUTOMATIC";
   modelYear: number; kmDriven: number; colour: string; description: string; price: number; deposit: number;
   stock: number; imageIds: number[];
+  /** Null when they do not apply, as for a petrol vehicle. */
+  rangeKm: number | null; topSpeed: number | null; batteryKwh: number | null; chargeHours: number | null;
 }
 export interface Item { vehicleId: number; vehicleName: string; price: number; deposit: number }
 export interface Booking {

@@ -1,0 +1,64 @@
+package in.maitraautomobiles.store.booking;
+
+import in.maitraautomobiles.store.cart.CartService;
+import in.maitraautomobiles.store.common.ApiException;
+import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What the payment side may do to a booking. It knows nothing about which payment company is used. */
+@Service
+public class BookingPayments {
+    private final BookingRepository bookings;
+    private final VehicleHolds holds;
+    private final CartService cart;
+    private final ApplicationEventPublisher events;
+
+    BookingPayments(BookingRepository bookings, VehicleHolds holds, CartService cart, ApplicationEventPublisher events) {
+        this.bookings = bookings;
+        this.holds = holds;
+        this.cart = cart;
+        this.events = events;
+    }
+
+    /** Gets a booking ready for a payment attempt, taking its vehicles again if the hold ran out. */
+    @Transactional
+    public Booking prepare(Booking booking) {
+        Booking b = bookings.lock(booking.id());
+        if (!b.status().canBePaid()) {
+            throw ApiException.conflict("This booking is already paid or closed.");
+        }
+        if (b.stockHeld()) {
+            bookings.startHold(b.id());
+        } else {
+            holds.hold(b.id());
+        }
+        return bookings.lock(b.id());
+    }
+
+    public void saveProviderOrder(Booking booking, String orderId) {
+        bookings.setProviderOrder(booking.id(), orderId);
+    }
+
+    public Optional<Booking> byProviderOrder(String orderId) {
+        return bookings.findByProviderOrder(orderId);
+    }
+
+    /** Confirms a booking for a payment that has already been verified and is being reported for the first time. */
+    @Transactional
+    public void confirm(long bookingId, String paymentId) {
+        Booking b = bookings.lock(bookingId);
+        if (b.paid()) {
+            bookings.setAttention(b.id(), "Paid twice. Refund payment " + paymentId + " in Razorpay.");
+            return;
+        }
+        // The customer may have paid after the hold ran out. Take the vehicles again if they are still there.
+        boolean held = b.stockHeld() || holds.tryTake(b.id());
+        bookings.confirm(b.id(), held, held ? null
+                : "Paid after the hold ended and a vehicle is no longer in stock. Call the customer, or refund in Razorpay.");
+        var items = bookings.findItems(b.id());
+        cart.remove(b.userId(), items.stream().map(BookingItem::vehicleId).toList());
+        events.publishEvent(new BookingConfirmed(bookings.lock(b.id()), items));
+    }
+}

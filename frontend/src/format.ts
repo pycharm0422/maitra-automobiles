@@ -19,4 +19,7 @@ export const STATUSES: Record<BookingStatus, string> = {
   DELIVERED: "Delivered", CANCELLED: "Cancelled",
 };
 export const kilometres = (v: Vehicle) => (v.kmDriven === 0 ? "New" : `${number(v.kmDriven)} km`);
+/** The one line under a vehicle's name in lists. */
+export const summary = (v: Vehicle) =>
+  v.rangeKm ? `${v.rangeKm} km range${v.topSpeed ? `, ${v.topSpeed} km/h` : ""}` : `${CATEGORIES[v.category]}, ${kilometres(v).toLowerCase()}`;
 export const fullName = (v: Vehicle) => `${v.brand} ${v.name}`;

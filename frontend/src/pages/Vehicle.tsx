@@ -5,6 +5,17 @@ import { Field, Plate, Problem, VehiclePicture, Waiting, plateKind, useTitle } f
 import { CATEGORIES, FUELS, GEARBOXES, fullName, kilometres, rupees } from "../format";
 import { afterLogin, useLoad, useStore } from "../store";
 
+/** The facts to show, leaving out any the vehicle does not have. */
+function specs(v: Vehicle): [string, string | number][] {
+  const all: [string, string | number | null | false][] = [
+    ["Range", v.rangeKm && `${v.rangeKm} km`], ["Top speed", v.topSpeed && `${v.topSpeed} km/h`],
+    ["Battery", v.batteryKwh && `${v.batteryKwh} kWh`], ["Full charge", v.chargeHours && `${v.chargeHours} hours`],
+    ["Type", CATEGORIES[v.category]], ["Fuel", v.fuel !== "ELECTRIC" && FUELS[v.fuel]],
+    ["Gearbox", v.fuel !== "ELECTRIC" && GEARBOXES[v.transmission]], ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
+  ];
+  return all.filter((row): row is [string, string | number] => Boolean(row[1]));
+}
+
 export function VehiclePage() {
   const { id } = useParams();
   const { data: v, error } = useLoad(() => get<Vehicle>(`/vehicles/${id}`), id);
@@ -15,7 +26,7 @@ export function VehiclePage() {
   const [busy, setBusy] = useState(false);
   useTitle(v ? fullName(v) : "Vehicle");
 
-  if (error) return <section className="narrow"><h1>Vehicle not available</h1><Problem>{error}</Problem><Link className="button" to="/">See all vehicles</Link></section>;
+  if (error) return <section className="narrow"><h1>Scooter not available</h1><Problem>{error}</Problem><Link className="button" to="/">See all scooters</Link></section>;
   if (!v) return <Waiting />;
   const inCart = cart.some((c) => c.id === v.id);
 
@@ -44,11 +55,7 @@ export function VehiclePage() {
         {v.imageIds.length > 1 && <div className="thumbs">
           {v.imageIds.map((i, n) => <button key={i} aria-label={`Photo ${n + 1}`} aria-pressed={(photo ?? v.imageIds[0]) === i} onClick={() => setPhoto(i)}><img src={`/api/images/${i}`} alt="" /></button>)}
         </div>}
-        <dl className="specs">
-          <div><dt>Type</dt><dd>{CATEGORIES[v.category]}</dd></div><div><dt>Fuel</dt><dd>{FUELS[v.fuel]}</dd></div>
-          <div><dt>Gearbox</dt><dd>{GEARBOXES[v.transmission]}</dd></div><div><dt>Year</dt><dd>{v.modelYear}</dd></div>
-          <div><dt>Driven</dt><dd>{kilometres(v)}</dd></div>{v.colour && <div><dt>Colour</dt><dd>{v.colour}</dd></div>}
-        </dl>
+        <dl className="specs">{specs(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
         {v.description && <p className="description">{v.description}</p>}
       </div>
       <aside>
@@ -94,7 +101,7 @@ function Enquiry({ vehicle }: { vehicle: Vehicle }) {
   if (state === "closed") return <button className="button quiet wide" onClick={() => setState("open")}>Ask a question first</button>;
   return (
     <form className="enquiry" onSubmit={send}>
-      <h2>Ask about this vehicle</h2>
+      <h2>Ask about this scooter</h2>
       <Field label="Your name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
       <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" required /></Field>
       <Field label="Email (optional)"><input name="email" type="email" autoComplete="email" defaultValue={me?.email} /></Field>

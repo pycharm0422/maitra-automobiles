@@ -1,0 +1,49 @@
+package in.maitraautomobiles.store.booking;
+
+import in.maitraautomobiles.store.auth.AppUser;
+import jakarta.validation.Valid;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/bookings")
+class BookingController {
+    /** What the customer sees. Notes for the admin are left out. */
+    record CustomerView(String number, BookingStatus status, List<BookingItem> items, long priceTotal, long depositTotal,
+                        String customerName, String phone, String address, String city, String state, String pincode,
+                        OffsetDateTime createdAt, OffsetDateTime paidAt, OffsetDateTime holdExpiresAt) {}
+
+    private final BookingService bookings;
+
+    BookingController(BookingService bookings) {
+        this.bookings = bookings;
+    }
+
+    @GetMapping
+    List<CustomerView> mine(@AuthenticationPrincipal AppUser user) {
+        return bookings.ofCustomer(user.id()).stream().map(this::view).toList();
+    }
+
+    @GetMapping("/{number}")
+    CustomerView one(@PathVariable String number, @AuthenticationPrincipal AppUser user) {
+        return view(bookings.ofCustomer(user.id(), number));
+    }
+
+    @PostMapping
+    CustomerView start(@Valid @RequestBody ContactDetails contact, @AuthenticationPrincipal AppUser user) {
+        return view(bookings.startFromCart(user.id(), contact));
+    }
+
+    private CustomerView view(Booking b) {
+        return new CustomerView(b.number(), b.status(), bookings.itemsOf(b), b.priceTotal(), b.depositTotal(),
+                b.customerName(), b.phone(), b.address(), b.city(), b.state(), b.pincode(), b.createdAt(), b.paidAt(),
+                b.holdExpiresAt());
+    }
+}
