@@ -80,20 +80,26 @@ A Spring profile decides how the server behaves. Each has a file in `backend/src
 Docker uses dev. If no profile is chosen, the server uses prod. The server refuses to start with two profiles at once, or
 with live Razorpay keys outside prod.
 
-### To run qa
+### To run each profile on your computer
 
-1. Put these two lines in a file named `.env`, with your own random text of at least 32 characters:
+| Profile | Run | Open |
+| --- | --- | --- |
+| dev | `docker compose -f docker-compose.dev.yml up --build --watch` | http://localhost:5173 |
+| test | `docker compose -f docker-compose.test.yml up --build` | http://localhost:8081 |
+| qa | `docker compose -f docker-compose.qa.yml up --build` | http://localhost:8082 |
 
-   ```
-   SPRING_PROFILES_ACTIVE=qa
-   APP_SECRET=replace-this-with-your-own-long-random-text
-   ```
-2. Start it with its own database, so that it does not mix with your dev data:
-   `docker compose -p maitra-qa up --build`
-3. Open http://localhost:8080. Find each login code with `docker compose -p maitra-qa logs store`.
+Each has its own database, so they never mix and can run side by side. Log in to one at a time, or use a private window for
+the second, because browsers share logins between ports on `localhost`.
 
-To go back to dev, remove the first line. To let testers open qa from anywhere, host the same image a second time with
-these settings and a separate database. Never point qa and prod at the same database.
+In test and qa the login code is random. After asking for one, read it with this command, or with `qa` in place of `test`:
+
+```
+docker compose -f docker-compose.test.yml logs store | grep "login code"
+```
+
+To let testers open qa from anywhere, host the same image a second time with `SPRING_PROFILES_ACTIVE=qa`, its own
+`APP_SECRET` and a separate database. Never point qa and prod at the same database. prod has no file here, because it runs
+on a host, with `render.yaml`.
 
 The fixed code works only in dev, even if someone sets it elsewhere. This repository is public, so never put a store in
 the dev profile where other people can open it.

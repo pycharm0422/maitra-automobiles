@@ -1,0 +1,26 @@
+# Runs the store in the qa profile, at http://localhost:8082, for people who test it before launch. Login codes are random
+# and shown in the log.
+#   docker compose -f docker-compose.qa.yml up --build
+name: maitra-store-qa
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: maitra, POSTGRES_PASSWORD: maitra, POSTGRES_DB: maitra }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "maitra"], interval: 3s, retries: 20 }
+  store:
+    image: ghcr.io/pycharm0422/maitra-automobiles:latest
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+      DB_HOST: db
+      APP_BASE_URL: "http://localhost:8082"
+      # Good enough on your own computer only. A qa server that others can open needs its own secret.
+      APP_SECRET: "${APP_SECRET:-qa-on-this-computer-only-0123456789}"
+    # Optional: Razorpay test keys, a Resend key and other settings, listed in the README.
+    env_file: [{ path: .env, required: false }]
+    # Only this computer can open it.
+    ports: ["127.0.0.1:8082:8080"]
+    depends_on: { db: { condition: service_healthy } }
+volumes:
+  db:

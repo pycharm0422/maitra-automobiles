@@ -1,0 +1,21 @@
+# Runs the store in the test profile, at http://localhost:8081. Login codes are random and shown in the log.
+#   docker compose -f docker-compose.test.yml up --build
+name: maitra-store-test
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: maitra, POSTGRES_PASSWORD: maitra, POSTGRES_DB: maitra }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "maitra"], interval: 3s, retries: 20 }
+  store:
+    image: ghcr.io/pycharm0422/maitra-automobiles:latest
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: test
+      DB_HOST: db
+      APP_BASE_URL: "http://localhost:8081"
+    # Only this computer can open it.
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on: { db: { condition: service_healthy } }
+volumes:
+  db:
