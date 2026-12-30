@@ -11,6 +11,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,7 +35,7 @@ class SecurityConfig {
                                  ObjectProvider<ClientRegistrationRepository> google) throws Exception {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/cart/**", "/api/bookings/**").authenticated()
+                        .requestMatchers("/api/account/**", "/api/cart/**", "/api/bookings/**").authenticated()
                         .anyRequest().permitAll())
                 // Razorpay signs its calls, so they do not need the browser's CSRF token.
                 .csrf(c -> c.spa().ignoringRequestMatchers("/api/webhooks/**"))
@@ -56,11 +58,16 @@ class SecurityConfig {
                 .clientId(props.google().clientId()).clientSecret(props.google().clientSecret()).build());
     }
 
-    /** There are no passwords. This also stops Spring from creating a default user. */
     @Bean
-    UserDetailsService noPasswordLogins() {
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    /** Stops Spring from creating a default user. The auth package checks passwords itself. */
+    @Bean
+    UserDetailsService noDefaultUser() {
         return name -> {
-            throw new UsernameNotFoundException("Password login is not used");
+            throw new UsernameNotFoundException("Not used");
         };
     }
 }

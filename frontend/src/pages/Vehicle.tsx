@@ -1,113 +1,65 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { api, get, message, type Vehicle } from "../api";
-import { Field, Plate, Problem, VehiclePicture, Waiting, plateKind, useTitle } from "../components";
-import { CATEGORIES, FUELS, GEARBOXES, fullName, kilometres, rupees } from "../format";
-import { afterLogin, useLoad, useStore } from "../store";
+import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { get, type Vehicle } from "../api";
+import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
+import { EnquiryDialog } from "../EnquiryDialog";
+import { CATEGORIES, FUELS, GEARBOXES, KINDS, fullName, kilometres, rupees } from "../format";
+import { useLoad } from "../store";
+import { useBuy } from "../useBuy";
 
-/** The facts to show, leaving out any the vehicle does not have. */
-function specs(v: Vehicle): [string, string | number][] {
-  const all: [string, string | number | null | false][] = [
-    ["Range", v.rangeKm && `${v.rangeKm} km`], ["Top speed", v.topSpeed && `${v.topSpeed} km/h`],
-    ["Battery", v.batteryKwh && `${v.batteryKwh} kWh`], ["Full charge", v.chargeHours && `${v.chargeHours} hours`],
-    ["Type", CATEGORIES[v.category]], ["Fuel", v.fuel !== "ELECTRIC" && FUELS[v.fuel]],
-    ["Gearbox", v.fuel !== "ELECTRIC" && GEARBOXES[v.transmission]], ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
-  ];
-  return all.filter((row): row is [string, string | number] => Boolean(row[1]));
-}
+type Fact = [name: string, value: string | number | null | false];
+const known = (facts: Fact[]) => facts.filter(([, value]) => Boolean(value));
+
+/** The numbers buyers compare first. */
+const highlights = (v: Vehicle) => known([
+  ["Range", v.rangeKm && `${v.rangeKm} km`], ["Top speed", v.topSpeed && `${v.topSpeed} km/h`],
+  ["Battery", v.batteryKwh && `${v.batteryKwh} kWh`], ["Full charge", v.chargeHours && `${v.chargeHours} hours`],
+]);
+const details = (v: Vehicle) => known([
+  ["Type", CATEGORIES[v.category]], ["Fuel", FUELS[v.fuel]], ["Gearbox", v.fuel !== "ELECTRIC" && GEARBOXES[v.transmission]],
+  ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
+]);
 
 export function VehiclePage() {
   const { id } = useParams();
+  const [params, setParams] = useSearchParams();
   const { data: v, error } = useLoad(() => get<Vehicle>(`/vehicles/${id}`), id);
-  const { me, cart, setCart } = useStore();
-  const navigate = useNavigate();
+  const { buy, busy, problem } = useBuy();
   const [photo, setPhoto] = useState<number>();
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
   useTitle(v ? fullName(v) : "Vehicle");
 
-  if (error) return <section className="narrow"><h1>Scooter not available</h1><Problem>{error}</Problem><Link className="button" to="/">See all scooters</Link></section>;
+  if (error) return <section className="narrow"><h1>Vehicle not available</h1><Problem>{error}</Problem><Link className="button" to="/">See all vehicles</Link></section>;
   if (!v) return <Waiting />;
-  const inCart = cart.some((c) => c.id === v.id);
-
-  async function add() {
-    if (!me) {
-      afterLogin.set("/cart", v!.id);
-      navigate("/login");
-      return;
-    }
-    setBusy(true);
-    setProblem("");
-    try {
-      setCart(await api<Vehicle[]>("PUT", `/cart/${v!.id}`));
-      navigate("/cart");
-    } catch (e) {
-      setProblem(message(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const image = photo ?? v.imageIds[0];
+  const enquire = (open: boolean) => setParams(open ? { enquire: "" } : {}, { replace: true });
 
   return (
-    <article className="vehicle">
-      <div>
-        <VehiclePicture key={photo} vehicle={v} imageId={photo ?? v.imageIds[0]} />
-        {v.imageIds.length > 1 && <div className="thumbs">
-          {v.imageIds.map((i, n) => <button key={i} aria-label={`Photo ${n + 1}`} aria-pressed={(photo ?? v.imageIds[0]) === i} onClick={() => setPhoto(i)}><img src={`/api/images/${i}`} alt="" /></button>)}
-        </div>}
-        <dl className="specs">{specs(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-        {v.description && <p className="description">{v.description}</p>}
+    <article>
+      <p className="crumb"><Link to={KINDS[v.category].path}>{KINDS[v.category].plural}</Link></p>
+      <div className="vehicle">
+        <div>
+          <VehiclePicture key={image} vehicle={v} imageId={image} />
+          {v.imageIds.length > 1 && <div className="thumbs">
+            {v.imageIds.map((i, n) => <button key={i} aria-label={`Photo ${n + 1}`} aria-pressed={image === i} onClick={() => setPhoto(i)}><img src={`/api/images/${i}`} alt="" /></button>)}
+          </div>}
+        </div>
+        <aside>
+          <h1 className="name"><VehicleName vehicle={v} /></h1>
+          {v.tagline && <p className="tagline">{v.tagline}</p>}
+          <p className="price"><small>Price</small>{rupees(v.price)}</p>
+          {v.stock > 0
+            ? <p>Pay {rupees(v.deposit)} now to book it. The balance of {rupees(v.price - v.deposit)} is paid to us directly.</p>
+            : <p className="sold">Booked out. Enquire and we will tell you when one is available.</p>}
+          {v.stock > 0 && <button className="button wide" disabled={busy} onClick={() => buy(v)}>Buy now <Arrow /></button>}
+          <button className={`button wide${v.stock > 0 ? " quiet" : ""}`} onClick={() => enquire(true)}>Enquire <Arrow /></button>
+          <Problem>{problem}</Problem>
+          {v.stock > 0 && <p className="stock">{v.stock === 1 ? "Only 1 available" : `${v.stock} available`}</p>}
+        </aside>
       </div>
-      <aside>
-        <Plate kind={plateKind(v)} large>{v.modelYear} {FUELS[v.fuel]}</Plate>
-        <h1>{fullName(v)}</h1>
-        <dl className="money">
-          <div><dt>Full price</dt><dd>{rupees(v.price)}</dd></div>
-          <div className="money-now"><dt>Pay now to book</dt><dd>{rupees(v.deposit)}</dd></div>
-          <div><dt>Balance, paid to us directly</dt><dd>{rupees(v.price - v.deposit)}</dd></div>
-        </dl>
-        {v.stock > 0 ? <>
-          <p className="stock">{v.stock === 1 ? "Only 1 available" : `${v.stock} available`}</p>
-          {inCart ? <Link className="button wide" to="/cart">In your cart. Go to cart</Link>
-            : <button className="button wide" onClick={add} disabled={busy}>Add to cart</button>}
-        </> : <p className="stock sold">Booked out. Send an enquiry and we will tell you when one is available.</p>}
-        <Problem>{problem}</Problem>
-        <Enquiry vehicle={v} />
-      </aside>
+      <dl className="highlights">{highlights(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      {v.description && <p className="description">{v.description}</p>}
+      <dl className="specs">{details(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      {params.has("enquire") && <EnquiryDialog vehicle={v} close={() => enquire(false)} />}
     </article>
-  );
-}
-
-function Enquiry({ vehicle }: { vehicle: Vehicle }) {
-  const { me } = useStore();
-  const [state, setState] = useState<"closed" | "open" | "busy" | "sent">("closed");
-  const [problem, setProblem] = useState("");
-
-  async function send(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    setState("busy");
-    setProblem("");
-    try {
-      await api("POST", "/enquiries", { ...f, email: f.email || null, vehicleId: vehicle.id });
-      setState("sent");
-    } catch (err) {
-      setProblem(message(err));
-      setState("open");
-    }
-  }
-
-  if (state === "sent") return <p className="notice" role="status">Enquiry sent. We will call you back.</p>;
-  if (state === "closed") return <button className="button quiet wide" onClick={() => setState("open")}>Ask a question first</button>;
-  return (
-    <form className="enquiry" onSubmit={send}>
-      <h2>Ask about this scooter</h2>
-      <Field label="Your name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
-      <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" required /></Field>
-      <Field label="Email (optional)"><input name="email" type="email" autoComplete="email" defaultValue={me?.email} /></Field>
-      <Field label="Your question"><textarea name="message" rows={3} maxLength={2000} required /></Field>
-      <Problem>{problem}</Problem>
-      <button className="button wide" disabled={state === "busy"}>Send enquiry</button>
-    </form>
   );
 }

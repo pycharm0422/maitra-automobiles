@@ -13,7 +13,8 @@ import java.math.BigDecimal;
 record VehicleInput(
         @NotBlank(message = "Enter the vehicle name.") @Size(max = 120, message = "The name is too long.") String name,
         @NotBlank(message = "Enter the brand.") @Size(max = 60, message = "The brand is too long.") String brand,
-        @NotBlank(message = "Choose a type.") @Pattern(regexp = "HATCHBACK|SEDAN|SUV|MPV|MOTORCYCLE|SCOOTER|COMMERCIAL", message = "Choose a type.") String category,
+        @Size(max = 80, message = "The tagline is too long.") String tagline,
+        @NotBlank(message = "Choose a type.") @Pattern(regexp = "SCOOTER|MOTORCYCLE", message = "Choose a type.") String category,
         @NotBlank(message = "Choose a fuel.") @Pattern(regexp = "PETROL|DIESEL|CNG|ELECTRIC|HYBRID", message = "Choose a fuel.") String fuel,
         @NotBlank(message = "Choose a gearbox.") @Pattern(regexp = "MANUAL|AUTOMATIC", message = "Choose a gearbox.") String transmission,
         @Min(value = 1950, message = "Check the year.") @Max(value = 2100, message = "Check the year.") int modelYear,

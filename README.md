@@ -1,7 +1,7 @@
 # Maitra Automobiles store
 
-An online store for electric scooters. Customers pay a booking deposit online or send an enquiry, and settle the balance
-with the business directly. Admins manage scooters, bookings, enquiries and payments from a dashboard.
+An online store for electric scooters and bikes. Customers pay a booking deposit online or send an enquiry, and settle the balance
+with the business directly. Admins manage vehicles, bookings, enquiries and payments from a dashboard.
 
 - `backend/`: Spring Boot 4.2 on Java 21, with PostgreSQL
 - `frontend/`: React with TypeScript and Vite
@@ -22,10 +22,10 @@ In a terminal, in this folder:
 docker compose up --build
 ```
 
-Open http://localhost:8080. It has 10 sample scooters and a pretend payment screen, and no accounts are needed.
-Login codes are not emailed in this mode. They appear in the terminal, in a line starting with `EMAIL to`.
+Open http://localhost:8080. It has 6 sample scooters, 4 sample bikes and a pretend payment screen, and no accounts are needed.
+Nothing is really emailed or texted, and every login code is `123456`.
 
-To open the dashboard, log in as `admin@example.com`, then choose Admin.
+To open the dashboard, choose Log in, then Email code, and use `admin@example.com`. Then choose Admin.
 
 | To | Run |
 | --- | --- |
@@ -62,10 +62,36 @@ docker compose -f docker-compose.dev.yml exec server mvn test
 Every change to `main` is tested on GitHub and, if the tests pass, published as
 `ghcr.io/pycharm0422/maitra-automobiles:latest` for both processor types.
 
+## The three profiles
+
+A Spring profile decides how the server behaves. Each has a file in `backend/src/main/resources/`.
+
+| | dev | test | prod |
+| --- | --- | --- | --- |
+| For | Changing the code on your computer | Trying the store before launch, and the automated tests | The live store |
+| Login code | Always `123456` | Random | Random |
+| Email and SMS | Printed in the server log | Printed in the log, or real email with `MAIL_MODE=resend` | Real email. SMS is off until an SMS company is connected |
+| Payments | Pretend | Pretend, or `PAYMENTS_MODE=razorpay` with test keys | Razorpay |
+| Sample vehicles | Yes | Yes | No |
+
+Docker uses dev. To use test, put `SPRING_PROFILES_ACTIVE=test` in `.env`, then find login codes with
+`docker compose logs store`. If no profile is chosen, the server uses prod.
+
+The fixed code works only in dev, even if someone sets it elsewhere. This repository is public, so never put a store in
+the dev profile where other people can open it.
+
+## Accounts
+
+- People register with a name, a password and a code sent to their email or mobile number.
+- They log in with the password, an email code, a mobile code, or Google.
+- An email or number is saved only after its code is right. My account lets people add the other one.
+- A forgotten password is replaced with a code.
+- To connect an SMS company, implement `SmsSender` in the `sms` package and turn it on in `application-prod.yml`.
+
 ## How the code is organised
 
-The server has one package for each part of the store: `vehicle`, `cart`, `booking`, `payment`, `enquiry`, `auth`, `mail`
-and `report`. It follows the SOLID principles:
+The server has one package for each part of the store: `vehicle`, `cart`, `booking`, `payment`, `enquiry`, `auth`, `mail`,
+`sms` and `report`. It follows the SOLID principles:
 
 - **Single responsibility.** Controllers handle web requests, services hold the rules, and repositories hold the SQL.
 - **Open for extension.** A new payment company is a new `PaymentGateway`, a controller for its replies, and one entry in
@@ -81,6 +107,7 @@ Set these on the host. Never put them in the code.
 
 | Setting | What it is |
 | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod` |
 | `APP_BASE_URL` | The store's address, such as `https://maitraautomobiles.in` |
 | `APP_SECRET` | Random text of at least 32 characters |
 | `ADMIN_EMAILS` | Admin emails, separated by commas |
@@ -89,8 +116,6 @@ Set these on the host. Never put them in the code.
 | `RESEND_API_KEY`, `MAIL_FROM` | Sending email. The sender's domain must be verified in Resend |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay. Start with test keys |
 | `BUSINESS_PHONE`, `BUSINESS_EMAIL`, `BUSINESS_ADDRESS` | Shown in the footer and on the contact page |
-| `SEED_SAMPLES` | `true` adds the 10 sample scooters to an empty store |
-| `PAYMENTS_MODE=demo`, `MAIL_MODE=log` | Only for a test copy. Never set these on the live store |
 
 In the Razorpay dashboard:
 
@@ -99,7 +124,7 @@ In the Razorpay dashboard:
 
 ## Before opening the store
 
-- Replace the sample scooters. Their names and specifications are made up.
+- Add the real vehicles. The prod profile starts without the samples, whose names and specifications are made up.
 - Fill in every yellow "To confirm" note on the policy pages, in `frontend/src/pages/Policies.tsx`.
 - Make one small real booking and refund it.
 

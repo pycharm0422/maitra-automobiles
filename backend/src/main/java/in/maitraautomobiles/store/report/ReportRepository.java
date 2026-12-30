@@ -17,7 +17,7 @@ class ReportRepository {
 
     record CartCount(long vehicleId, String vehicleName, int stock, long people, OffsetDateTime lastAdded) {}
 
-    record Customer(String email, String name, String role, long bookings, long depositsPaid, OffsetDateTime createdAt,
+    record Customer(long id, String email, String phone, String name, String role, long bookings, long depositsPaid, OffsetDateTime createdAt,
                     OffsetDateTime lastLoginAt) {}
 
     private final JdbcClient db;
@@ -65,7 +65,7 @@ class ReportRepository {
 
     List<Customer> customers() {
         return db.sql("""
-                select u.email, u.name, u.role, count(b.id) as bookings,
+                select u.id, u.email, u.phone, u.name, u.role, count(b.id) as bookings,
                        coalesce(sum(b.deposit_total), 0)::bigint as deposits_paid, u.created_at, u.last_login_at
                 from users u left join bookings b on b.user_id = u.id and b.paid_at is not null
                 group by u.id order by u.id desc""").query(Customer.class).list();

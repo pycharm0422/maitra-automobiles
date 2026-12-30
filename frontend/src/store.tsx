@@ -7,6 +7,10 @@ interface Store {
   me: Me | null | undefined;
   cart: Vehicle[];
   setCart: (v: Vehicle[]) => void;
+  /** Everything on sale. Null until it has loaded. */
+  vehicles: Vehicle[] | null;
+  vehiclesError: string;
+  loadVehicles: () => void;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -19,6 +23,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>();
   const [cart, setCart] = useState<Vehicle[]>([]);
 
+  const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
+  const [vehiclesError, setVehiclesError] = useState("");
+
+  const loadVehicles = useCallback(() => {
+    setVehiclesError("");
+    get<Vehicle[]>("/vehicles").then(setVehicles, (e) => setVehiclesError(message(e)));
+  }, []);
   const refresh = useCallback(async () => {
     const user = await get<Me | null>("/me").catch(() => null);
     setCart(user ? await get<Vehicle[]>("/cart").catch(() => []) : []);
@@ -35,7 +46,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ config, me, cart, setCart, refresh, logout }), [config, me, cart, refresh, logout]);
+  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, refresh, logout }),
+    [config, me, cart, vehicles, vehiclesError, loadVehicles, refresh, logout]);
   return <Context value={value}>{children}</Context>;
 }
 
@@ -51,6 +63,23 @@ export function useLoad<T>(load: () => Promise<T>, key: unknown = null) {
     return () => { current = false; };
   }, [key, turn]);
   return { data, error, setData, reload: () => setTurn((t) => t + 1) };
+}
+
+/** Runs one request at a time for a form, and keeps its error message. */
+export function useWork() {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const run = useCallback(async (work: () => Promise<void>) => {
+    setBusy(true);
+    setProblem("");
+    try {
+      await work();
+    } catch (e) {
+      setProblem(message(e));
+    }
+    setBusy(false);
+  }, []);
+  return { busy, problem, setProblem, run };
 }
 
 /** Where to go after login, and the vehicle the visitor wanted. It outlives the trip to Google's page. */

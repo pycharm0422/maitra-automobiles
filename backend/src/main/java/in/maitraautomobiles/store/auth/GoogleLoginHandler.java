@@ -30,7 +30,7 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler {
             response.sendRedirect(FAILED);
             return;
         }
-        sessions.open(accounts.signIn(person.getEmail(), person.getFullName()), request, response);
+        sessions.open(accounts.signIn(Contact.parse(person.getEmail()), person.getFullName()), request, response);
         response.sendRedirect("/login/done");
     }
 }

@@ -10,7 +10,11 @@ export const date = (s: string) => day.format(new Date(s));
 export const dateTime = (s: string) => moment.format(new Date(s));
 
 export const CATEGORIES: Record<Category, string> = {
-  HATCHBACK: "Hatchback", SEDAN: "Sedan", SUV: "SUV", MPV: "MPV", MOTORCYCLE: "Motorcycle", SCOOTER: "Scooter", COMMERCIAL: "Pickup",
+  SCOOTER: "Scooter", MOTORCYCLE: "Bike",
+};
+/** The two kinds of vehicle the store sells, and the page that lists each. */
+export const KINDS: Record<Category, { plural: string; path: string }> = {
+  SCOOTER: { plural: "Scooters", path: "/scooters" }, MOTORCYCLE: { plural: "Bikes", path: "/bikes" },
 };
 export const FUELS: Record<Fuel, string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric", HYBRID: "Hybrid" };
 export const GEARBOXES = { MANUAL: "Manual", AUTOMATIC: "Automatic" };

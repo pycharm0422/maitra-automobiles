@@ -6,7 +6,7 @@ import { useLoad } from "../store";
 import { Table } from "./Table";
 
 interface AdminBooking {
-  number: string; status: BookingStatus; customerName: string; email: string; phone: string; address: string; city: string;
+  number: string; status: BookingStatus; customerName: string; email: string | null; phone: string; address: string; city: string;
   state: string; pincode: string; items: Item[]; priceTotal: number; depositTotal: number; attention: string | null; createdAt: string;
 }
 
@@ -42,7 +42,7 @@ export function AdminBookings() {
       {shown.map((b) => (
         <tr key={b.number}>
           <td><Plate>{b.number}</Plate><small>{dateTime(b.createdAt)}</small></td>
-          <td>{b.customerName}<small><a href={`tel:${b.phone}`}>{b.phone}</a></small><small>{b.email}</small><small>{b.address}, {b.city}, {b.state} {b.pincode}</small></td>
+          <td>{b.customerName}<small><a href={`tel:${b.phone}`}>{b.phone}</a></small>{b.email && <small>{b.email}</small>}<small>{b.address}, {b.city}, {b.state} {b.pincode}</small></td>
           <td>{b.items.map((i) => <div key={i.vehicleId}>{i.vehicleName}</div>)}
             {b.attention && <p className="problem">{b.attention} <button className="link" onClick={() => save(api<AdminBooking>("DELETE", `/admin/bookings/${b.number}/attention`))}>Mark as handled</button></p>}</td>
           <td className="num">{rupees(b.depositTotal)}</td><td className="num">{rupees(b.priceTotal - b.depositTotal)}</td>

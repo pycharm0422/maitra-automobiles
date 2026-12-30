@@ -1,5 +1,9 @@
+# Settings shared by every profile. The three profiles are in application-dev.yml, application-test.yml and
+# application-prod.yml. Anything unsafe is off here, and only the dev or test file can turn it on.
 spring:
   application.name: maitra-store
+  # Used when nobody chooses a profile, so a forgotten setting can never open the test features.
+  profiles.default: prod
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:maitra}?${DB_PARAMS:}
     username: ${DB_USER:maitra}
@@ -36,8 +40,15 @@ app:
   secret: ${APP_SECRET:}
   # Comma-separated. These accounts become admins when they log in.
   admin-emails: ${ADMIN_EMAILS:}
-  # Adds the 10 sample vehicles when the vehicles table is empty.
+  # Adds the sample scooters and bikes when there are none.
   seed-samples: ${SEED_SAMPLES:false}
+  enquiries-per-hour: 5
+  login:
+    # One code that always works. Only the dev profile reads it. See LoginCodeConfig.
+    fixed-code: ""
+    # How often one email or mobile number can ask for a code.
+    resend-seconds: 60
+    codes-per-hour: 5
   business:
     name: Maitra Automobiles
     phone: ${BUSINESS_PHONE:}
@@ -58,14 +69,6 @@ app:
     mode: ${MAIL_MODE:resend}
     resend-key: ${RESEND_API_KEY:}
     from: ${MAIL_FROM:Maitra Automobiles <no-reply@maitraautomobiles.in>}
-
----
-# For working on your own computer: no accounts or keys needed.
-spring.config.activate.on-profile: dev
-server.servlet.session.cookie.secure: false
-app:
-  secret: local-development-only-secret-0123456789
-  admin-emails: ${ADMIN_EMAILS:admin@example.com}
-  seed-samples: true
-  payments.mode: ${PAYMENTS_MODE:demo}
-  mail.mode: ${MAIL_MODE:log}
+  sms:
+    # none = no codes by SMS, and the pages hide that choice. log = print them in the server log.
+    mode: ${SMS_MODE:none}

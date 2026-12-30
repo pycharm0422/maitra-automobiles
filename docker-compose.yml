@@ -1,4 +1,4 @@
-# Runs the store on your own computer, with a database, sample scooters and pretend payments.
+# Runs the store on your own computer, with a database, sample vehicles and pretend payments.
 # Works on Windows, Linux and Mac. This file is all you need: docker compose up
 services:
   db:
@@ -10,7 +10,7 @@ services:
     # Downloads the ready image. With "--build" it is made from the code in this folder instead.
     image: ghcr.io/pycharm0422/maitra-automobiles:latest
     build: .
-    environment: { SPRING_PROFILES_ACTIVE: dev, DB_HOST: db }
+    environment: { SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-dev}", DB_HOST: db }
     # Optional: test keys and other settings, listed in the README.
     env_file: [{ path: .env, required: false }]
     # Only this computer can open it. To use another port, set STORE_PORT.

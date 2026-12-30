@@ -1,0 +1,10 @@
+# prod: the live store. Real payments and real email. The server refuses to start without APP_SECRET.
+server.servlet.session.cookie.secure: true
+app:
+  secret: ${APP_SECRET:}
+  admin-emails: ${ADMIN_EMAILS:}
+  seed-samples: false
+  payments.mode: razorpay
+  mail.mode: resend
+  # Change this once an SMS company is connected. See the sms package.
+  sms.mode: none

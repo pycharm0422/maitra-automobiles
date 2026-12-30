@@ -14,9 +14,9 @@ class LoginCodeRepository {
         this.db = db;
     }
 
-    long sentToEmail(String email, int withinSeconds) {
-        return db.sql("select count(*) from login_codes where email = ? and created_at > now() - make_interval(secs => ?)")
-                .params(email, withinSeconds).query(Long.class).single();
+    long sentTo(String contact, int withinSeconds) {
+        return db.sql("select count(*) from login_codes where contact = ? and created_at > now() - make_interval(secs => ?)")
+                .params(contact, withinSeconds).query(Long.class).single();
     }
 
     long sentFromIp(String ip, int withinSeconds) {
@@ -24,21 +24,21 @@ class LoginCodeRepository {
                 .params(ip, withinSeconds).query(Long.class).single();
     }
 
-    long add(String email, String codeHash, String ip) {
+    long add(String contact, String codeHash, String ip) {
         return db.sql("""
-                insert into login_codes (email, code_hash, ip, expires_at)
+                insert into login_codes (contact, code_hash, ip, expires_at)
                 values (?, ?, ?, now() + interval '10 minutes') returning id""")
-                .params(email, codeHash, ip).query(Long.class).single();
+                .params(contact, codeHash, ip).query(Long.class).single();
     }
 
     /** Counts a try and reads the newest code in one statement, which stops parallel guessing. */
-    Optional<StoredCode> tryNewest(String email, int maxAttempts) {
+    Optional<StoredCode> tryNewest(String contact, int maxAttempts) {
         return db.sql("""
                 update login_codes set attempts = attempts + 1
-                where id = (select id from login_codes where email = ? order by id desc limit 1)
+                where id = (select id from login_codes where contact = ? order by id desc limit 1)
                   and used_at is null and expires_at > now() and attempts < ?
                 returning id, code_hash""")
-                .params(email, maxAttempts).query(StoredCode.class).optional();
+                .params(contact, maxAttempts).query(StoredCode.class).optional();
     }
 
     /** Returns false when the code had already been used. */

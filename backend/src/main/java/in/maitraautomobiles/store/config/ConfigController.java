@@ -24,6 +24,6 @@ class ConfigController {
     @GetMapping("/config")
     Map<String, Object> config() {
         return Map.of("business", props.business(), "googleLogin", props.google().enabled(),
-                "demoPayments", props.payments().demo());
+                "demoPayments", props.payments().demo(), "mobileCodes", props.sms().enabled());
     }
 }

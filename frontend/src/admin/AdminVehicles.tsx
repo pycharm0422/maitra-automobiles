@@ -26,9 +26,9 @@ export function AdminVehicles() {
   }
 
   return <>
-    <div className="toolbar"><button className="button" onClick={() => setEditing("new")}>Add a scooter</button></div>
+    <div className="toolbar"><button className="button" onClick={() => setEditing("new")}>Add a vehicle</button></div>
     <Problem>{problem}</Problem>
-    <Table head={["", "Vehicle", "Price", "Deposit", "Stock", ""]} empty="No scooters yet. Add the first one.">
+    <Table head={["", "Vehicle", "Price", "Deposit", "Stock", ""]} empty="No vehicles yet. Add the first one.">
       {data.map((v) => <tr key={v.id}>
         <td className="tiny"><VehiclePicture vehicle={v} /></td>
         <td>{fullName(v)}<small>{v.modelYear}, {summary(v)}</small></td>
@@ -86,8 +86,8 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
   const v = current;
   return (
     <div className="vehicle-form">
-      <button className="link" onClick={close}>Back to all scooters</button>
-      <h2>{v ? `Edit ${fullName(v)}` : "Add a scooter"}</h2>
+      <button className="link" onClick={close}>Back to all vehicles</button>
+      <h2>{v ? `Edit ${fullName(v)}` : "Add a vehicle"}</h2>
       <form onSubmit={submit} onChange={() => setSaved(false)}>
         <div className="row">
           <Field label="Brand"><input name="brand" defaultValue={v?.brand} maxLength={60} required /></Field>
@@ -114,10 +114,11 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
           <Field label="Full price (₹)"><input name="price" type="number" min={1} max={999999999} defaultValue={v?.price} required /></Field>
           <Field label="Booking deposit (₹)" hint="UPI allows up to about ₹1,00,000 in one payment"><input name="deposit" type="number" min={1} max={999999999} defaultValue={v?.deposit} required /></Field>
         </div>
+        <Field label="Tagline" hint="One short line under the name, such as: Quick in traffic"><input name="tagline" defaultValue={v?.tagline} maxLength={80} /></Field>
         <Field label="Description"><textarea name="description" rows={5} maxLength={5000} defaultValue={v?.description} /></Field>
         <Problem>{problem}</Problem>
         {saved && <p className="notice" role="status">Saved.</p>}
-        <button className="button" disabled={busy}>{v ? "Save changes" : "Add scooter"}</button>
+        <button className="button" disabled={busy}>{v ? "Save changes" : "Add vehicle"}</button>
       </form>
       <h2>Photos</h2>
       {v ? <>

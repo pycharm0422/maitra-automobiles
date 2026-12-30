@@ -33,9 +33,10 @@ export function CheckoutPage() {
     <form className="two" onSubmit={submit}>
       <div>
         <h1>Your details</h1>
-        <p className="muted">We use these to call you about the balance and delivery.</p>
+        <p className="muted">We use these to call you about the balance and delivery.
+          {me && !me.email && <> To get the confirmation by email too, <Link to="/account">add your email</Link>.</>}</p>
         <Field label="Full name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
-        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required /></Field>
+        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" defaultValue={me?.phone ?? ""} required /></Field>
         <Field label="Address"><textarea name="address" autoComplete="street-address" rows={2} maxLength={500} required /></Field>
         <div className="row">
           <Field label="City"><input name="city" autoComplete="address-level2" maxLength={80} required /></Field>
@@ -45,6 +46,7 @@ export function CheckoutPage() {
       </div>
       <Summary items={cart}>
         <ul className="plain">{cart.map((v) => <li key={v.id}>{fullName(v)}</li>)}</ul>
+        <p className="small"><Link to="/cart">Change your cart</Link></p>
         <Problem>{problem}</Problem>
         <button className="button wide" disabled={busy}>Pay {rupees(deposit)} deposit</button>
         <p className="muted small">We hold the vehicle for 30 minutes while you pay. See <Link to="/pages/refunds">cancellation and refunds</Link>.</p>

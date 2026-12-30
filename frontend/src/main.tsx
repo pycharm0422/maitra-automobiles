@@ -1,17 +1,17 @@
-import "@fontsource/rajdhani/latin-600.css";
-import "@fontsource/rajdhani/latin-700.css";
-import "@fontsource/mukta/latin-400.css";
-import "@fontsource/mukta/latin-600.css";
-import "./fonts/fonts.css";
+import "@fontsource-variable/figtree";
 import "./styles.css";
 import { StrictMode, Suspense, lazy, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { StoreProvider, afterLogin, useStore } from "./store";
 import { Waiting, useTitle } from "./components";
+import { Header } from "./Header";
+import { InterestPopup } from "./InterestPopup";
 import { Home } from "./pages/Home";
 import { VehiclePage } from "./pages/Vehicle";
-import { Login, LoginDone } from "./pages/Login";
+import { Catalogue } from "./pages/Catalogue";
+import { Account } from "./pages/Account";
+import { Login, LoginDone, Register, ResetPassword } from "./pages/Login";
 import { Cart } from "./pages/Cart";
 import { CheckoutPage } from "./pages/Checkout";
 import { BookingPage, Bookings } from "./pages/Bookings";
@@ -20,26 +20,23 @@ import { PolicyPage } from "./pages/Policies";
 // Customers never download the dashboard.
 const Admin = lazy(() => import("./admin/Admin"));
 
+const LISTS = ["/", "/scooters", "/bikes"];
+
 function Layout() {
-  const { config, me, cart, logout } = useStore();
+  const { config, loadVehicles } = useStore();
   const { pathname } = useLocation();
+  // Prices and stock are read again each time someone returns to a list.
+  const list = LISTS.includes(pathname) ? pathname : "";
+  useEffect(loadVehicles, [list, loadVehicles]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   const business = config?.business;
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {config?.demoPayments && <p className="demo-strip">Test store. Scooters are samples and no real money is taken.</p>}
-      <header className="top">
-        <Link to="/" className="logo">Maitra <span>Automobiles</span></Link>
-        <nav aria-label="Main">
-          <NavLink to="/" end>Scooters</NavLink>
-          {me && <NavLink to="/bookings">My bookings</NavLink>}
-          {me?.admin && <NavLink to="/admin">Admin</NavLink>}
-          <NavLink to="/cart">Cart{cart.length > 0 && <b className="count" aria-label={`${cart.length} in cart`}>{cart.length}</b>}</NavLink>
-          {me ? <button className="link" onClick={logout}>Log out</button> : me === null && <NavLink to="/login">Log in</NavLink>}
-        </nav>
-      </header>
-      <main id="main"><Outlet /></main>
+      {config?.demoPayments && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
+      <Header />
+      <main id="main" className={pathname === "/" ? "full" : ""}><Outlet /></main>
+      <InterestPopup />
       <footer>
         <div>
           <strong>{business?.name ?? "Maitra Automobiles"}</strong>
@@ -71,7 +68,7 @@ function LoggedIn({ admin, children }: { admin?: boolean; children: ReactNode })
 
 function NotFound() {
   useTitle("Page not found");
-  return <section className="narrow"><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link className="button" to="/">See all scooters</Link></section>;
+  return <section className="narrow"><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link className="button" to="/">See all vehicles</Link></section>;
 }
 
 createRoot(document.getElementById("root")!).render(
@@ -81,9 +78,14 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="scooters" element={<Catalogue key="scooters" category="SCOOTER" />} />
+            <Route path="bikes" element={<Catalogue key="bikes" category="MOTORCYCLE" />} />
             <Route path="vehicles/:id" element={<VehiclePage />} />
             <Route path="login" element={<Login />} />
             <Route path="login/done" element={<LoginDone />} />
+            <Route path="register" element={<Register />} />
+            <Route path="reset" element={<ResetPassword />} />
+            <Route path="account" element={<LoggedIn><Account /></LoggedIn>} />
             <Route path="cart" element={<LoggedIn><Cart /></LoggedIn>} />
             <Route path="checkout" element={<LoggedIn><CheckoutPage /></LoggedIn>} />
             <Route path="bookings" element={<LoggedIn><Bookings /></LoggedIn>} />

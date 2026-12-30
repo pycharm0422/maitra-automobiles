@@ -1,0 +1,10 @@
+# test: for trying the store the way customers will, before launch. The automated tests use it too.
+# Login codes are random, as in prod. Without a Resend key, find them in the server log.
+server.servlet.session.cookie.secure: ${COOKIE_SECURE:false}
+app:
+  secret: ${APP_SECRET:test-store-only-secret-01234567890123456}
+  admin-emails: ${ADMIN_EMAILS:admin@example.com}
+  seed-samples: ${SEED_SAMPLES:true}
+  payments.mode: ${PAYMENTS_MODE:demo}
+  mail.mode: ${MAIL_MODE:log}
+  sms.mode: ${SMS_MODE:log}

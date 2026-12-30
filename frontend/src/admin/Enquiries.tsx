@@ -5,7 +5,9 @@ import { dateTime } from "../format";
 import { useLoad } from "../store";
 import { Table } from "./Table";
 
-interface EnquiryRow { id: number; vehicleName: string | null; name: string; phone: string; email: string | null; message: string; status: string; createdAt: string }
+interface EnquiryRow {
+  id: number; kind: "QUESTION" | "INTEREST"; pincode: string | null; vehicleName: string | null; name: string; phone: string; email: string | null; message: string; status: string; createdAt: string;
+}
 
 export function Enquiries() {
   const { data, error, setData } = useLoad(() => get<EnquiryRow[]>("/admin/enquiries"));
@@ -27,8 +29,8 @@ export function Enquiries() {
       {data.map((e) => (
         <tr key={e.id}>
           <td>{dateTime(e.createdAt)}</td>
-          <td>{e.name}<small><a href={`tel:${e.phone}`}>{e.phone}</a></small>{e.email && <small>{e.email}</small>}</td>
-          <td>{e.vehicleName}</td><td className="wrap">{e.message}</td>
+          <td>{e.name}<small><a href={`tel:${e.phone}`}>{e.phone}</a></small>{e.email && <small>{e.email}</small>}{e.pincode && <small>PIN {e.pincode}</small>}</td>
+          <td>{e.vehicleName ?? "Not decided"}</td><td className="wrap">{e.kind === "INTEREST" ? "Interested, asked for a call" : e.message}</td>
           <td><select aria-label={`Status of enquiry from ${e.name}`} value={e.status} onChange={(x) => change(e.id, x.target.value)}>
             <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="CLOSED">Closed</option>
           </select></td>

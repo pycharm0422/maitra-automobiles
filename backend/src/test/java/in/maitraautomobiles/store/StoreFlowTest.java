@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import in.maitraautomobiles.store.booking.HoldExpiryJob;
 import in.maitraautomobiles.store.common.Hashing;
 import in.maitraautomobiles.store.mail.EmailSender;
+import in.maitraautomobiles.store.sms.SmsSender;
 import com.sun.net.httpserver.HttpServer;
 import java.net.CookieManager;
 import java.net.InetSocketAddress;
@@ -31,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -40,10 +42,10 @@ import tools.jackson.databind.json.JsonMapper;
 /** Runs the real server and a real PostgreSQL, with a stand-in for Razorpay and email. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
-        "server.servlet.session.cookie.secure=false",
         "app.secret=test-secret-test-secret-test-secret-1234", "app.admin-emails=Boss@Example.com",
         "app.payments.mode=razorpay", "app.payments.key-id=rzp_test_x", "app.payments.key-secret=key-secret",
-        "app.payments.webhook-secret=hook-secret", "app.mail.mode=log"})
+        "app.payments.webhook-secret=hook-secret", "app.seed-samples=false"})
+@ActiveProfiles("test")
 class StoreFlowTest {
     static final AtomicInteger ORDERS = new AtomicInteger();
     static volatile boolean razorpayDown;
@@ -79,10 +81,11 @@ class StoreFlowTest {
     @Autowired JsonMapper json;
     @Autowired HoldExpiryJob holdExpiry;
     @MockitoBean EmailSender mail;
+    @MockitoBean SmsSender sms;
 
     @BeforeEach
     void clean() {
-        db.sql("truncate users, login_codes, vehicles, bookings, payments, enquiries restart identity cascade").update();
+        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries restart identity cascade").update();
         razorpayDown = false;
     }
 
@@ -115,8 +118,8 @@ class StoreFlowTest {
         }
 
         Browser login(String email) {
-            assertThat(post("/api/auth/code", "{\"email\":\"" + email + "\"}").status()).isEqualTo(200);
-            assertThat(post("/api/auth/verify", "{\"email\":\"" + email + "\",\"code\":\"" + sentCode(email) + "\"}").status())
+            assertThat(post("/api/auth/code", "{\"contact\":\"" + email + "\"}").status()).isEqualTo(200);
+            assertThat(post("/api/auth/verify", "{\"contact\":\"" + email + "\",\"code\":\"" + sentCode(email) + "\"}").status())
                     .isEqualTo(200);
             get("/api/me");
             return this;
@@ -177,10 +180,20 @@ class StoreFlowTest {
         return subject.getAllValues().getLast().substring(0, 6);
     }
 
+    String textedCode(String phone) {
+        var text = ArgumentCaptor.forClass(String.class);
+        verify(sms, org.mockito.Mockito.atLeastOnce()).send(eq(phone), text.capture());
+        return text.getAllValues().getLast().substring(0, 6);
+    }
+
+    static String credentials(String contact, String password) {
+        return "{\"contact\":\"" + contact + "\",\"password\":\"" + password + "\"}";
+    }
+
     long vehicle(String name, int stock) {
         return db.sql("""
                 insert into vehicles (name, brand, category, fuel, transmission, model_year, price, deposit, stock)
-                values (?, 'Test', 'SUV', 'PETROL', 'MANUAL', 2026, 1000000, 10000, ?) returning id""")
+                values (?, 'Test', 'SCOOTER', 'ELECTRIC', 'AUTOMATIC', 2026, 1000000, 10000, ?) returning id""")
                 .params(name, stock).query(Long.class).single();
     }
 
@@ -205,7 +218,7 @@ class StoreFlowTest {
         assertThat(b.get("/api/me").body().path("email").asString()).isEqualTo("asha@example.com");
         assertThat(b.get("/api/me").body().path("admin").asBoolean()).isFalse();
         assertThat(new Browser().post("/api/auth/verify",
-                "{\"email\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status()).isEqualTo(400);
+                "{\"contact\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status()).isEqualTo(400);
         assertThat(b.post("/api/auth/logout", "").status()).isEqualTo(204);
         assertThat(b.get("/api/me").status()).isEqualTo(204);
         assertThat(b.get("/api/cart").status()).isEqualTo(401);
@@ -214,31 +227,107 @@ class StoreFlowTest {
     @Test
     void codeStopsWorkingAfterFiveWrongTriesAndCannotBeResentAtOnce() {
         Browser b = new Browser();
-        b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}");
+        b.post("/api/auth/code", "{\"contact\":\"asha@example.com\"}");
         String right = sentCode("asha@example.com");
         String wrong = right.equals("000000") ? "000001" : "000000";
         for (int i = 0; i < 5; i++) {
-            assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + wrong + "\"}").status()).isEqualTo(400);
+            assertThat(b.post("/api/auth/verify", "{\"contact\":\"asha@example.com\",\"code\":\"" + wrong + "\"}").status()).isEqualTo(400);
         }
-        assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + right + "\"}").status()).isEqualTo(400);
-        assertThat(b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}").status()).isEqualTo(429);
+        assertThat(b.post("/api/auth/verify", "{\"contact\":\"asha@example.com\",\"code\":\"" + right + "\"}").status()).isEqualTo(400);
+        assertThat(b.post("/api/auth/code", "{\"contact\":\"asha@example.com\"}").status()).isEqualTo(429);
     }
 
     @Test
     void expiredCodeIsRefused() {
         Browser b = new Browser();
-        b.post("/api/auth/code", "{\"email\":\"asha@example.com\"}");
+        b.post("/api/auth/code", "{\"contact\":\"asha@example.com\"}");
         db.sql("update login_codes set expires_at = now() - interval '1 second'").update();
-        assertThat(b.post("/api/auth/verify", "{\"email\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status())
+        assertThat(b.post("/api/auth/verify", "{\"contact\":\"asha@example.com\",\"code\":\"" + sentCode("asha@example.com") + "\"}").status())
                 .isEqualTo(400);
     }
 
     @Test
     void requestsWithoutTheCsrfTokenAreRefused() {
         Reply r = sendWith(HttpRequest.newBuilder(uri("/api/auth/code")).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"a@b.co\"}")), HttpClient.newHttpClient());
+                .POST(HttpRequest.BodyPublishers.ofString("{\"contact\":\"a@b.co\"}")), HttpClient.newHttpClient());
         assertThat(r.status()).isIn(401, 403);
         verify(mail, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void registeringWithAMobileNumberAllowsPasswordAndCodeLogin() {
+        Browser b = new Browser();
+        assertThat(b.post("/api/auth/code", "{\"contact\":\"98765 43210\"}").body().path("testCode").isNull()).isTrue();
+        String code = textedCode("+919876543210");
+        String form = "{\"contact\":\"9876543210\",\"code\":\"" + code + "\",\"name\":\"Asha\",\"password\":\"%s\"}";
+        // A password that is too short does not use up the code.
+        assertThat(b.post("/api/auth/verify", form.formatted("short")).status()).isEqualTo(400);
+        assertThat(b.post("/api/auth/verify", form.formatted("correct horse")).status()).isEqualTo(200);
+        JsonNode me = b.get("/api/me").body();
+        assertThat(me.path("phone").asString()).isEqualTo("+919876543210");
+        assertThat(me.path("name").asString()).isEqualTo("Asha");
+        assertThat(me.path("hasPassword").asBoolean()).isTrue();
+        assertThat(db.sql("select password_hash from users").query(String.class).single()).startsWith("$2").doesNotContain("horse");
+
+        Browser again = new Browser();
+        assertThat(again.post("/api/auth/password", credentials("+91 98765 43210", "wrong horse")).status()).isEqualTo(400);
+        assertThat(again.get("/api/me").status()).isEqualTo(204);
+        assertThat(again.post("/api/auth/password", credentials("+91 98765 43210", "correct horse")).status()).isEqualTo(200);
+        assertThat(again.get("/api/me").body().path("name").asString()).isEqualTo("Asha");
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void passwordGuessingIsStoppedAndUnknownAccountsLookTheSame() {
+        Browser b = new Browser().login("asha@example.com");
+        // This account has no password yet, so no password may open it.
+        Reply noPassword = new Browser().post("/api/auth/password", credentials("asha@example.com", "anything1"));
+        Reply unknown = new Browser().post("/api/auth/password", credentials("nobody@example.com", "anything1"));
+        assertThat(noPassword.status()).isEqualTo(400);
+        assertThat(unknown.text()).isEqualTo(noPassword.text());
+        for (int i = 0; i < 4; i++) {
+            assertThat(b.post("/api/auth/password", credentials("asha@example.com", "guess" + i)).status()).isEqualTo(400);
+        }
+        assertThat(b.post("/api/auth/password", credentials("asha@example.com", "guess5")).status()).isEqualTo(429);
+    }
+
+    @Test
+    void addingAContactNeedsItsCodeAndCannotTakeAnotherPersonsAccount() {
+        new Browser().login("ravi@example.com");
+        Browser b = new Browser();
+        b.post("/api/auth/code", "{\"contact\":\"9876543210\"}");
+        String proof = "{\"contact\":\"9876543210\",\"code\":\"" + textedCode("+919876543210") + "\"}";
+        assertThat(b.call("PUT", "/api/account/contact", proof).status()).isEqualTo(401);
+        assertThat(b.post("/api/auth/verify", proof).status()).isEqualTo(200);
+
+        // Typing the admin's email without its code gives nothing.
+        b.post("/api/auth/code", "{\"contact\":\"boss@example.com\"}");
+        String real = sentCode("boss@example.com");
+        String wrong = real.equals("000000") ? "000001" : "000000";
+        String boss = "{\"contact\":\"boss@example.com\",\"code\":\"%s\"}";
+        assertThat(b.call("PUT", "/api/account/contact", boss.formatted(wrong)).status()).isEqualTo(400);
+        assertThat(b.get("/api/admin/overview").status()).isEqualTo(403);
+        assertThat(b.call("PUT", "/api/account/contact", boss.formatted(real)).body().path("admin").asBoolean()).isTrue();
+        assertThat(b.get("/api/admin/overview").status()).isEqualTo(200);
+
+        db.sql("delete from login_codes").update();
+        b.post("/api/auth/code", "{\"contact\":\"ravi@example.com\"}");
+        assertThat(b.call("PUT", "/api/account/contact", "{\"contact\":\"ravi@example.com\",\"code\":\""
+                + sentCode("ravi@example.com") + "\"}").status()).isEqualTo(409);
+    }
+
+    @Test
+    void aCustomerWithOnlyAMobileNumberCanBook() {
+        Browser b = new Browser();
+        b.post("/api/auth/code", "{\"contact\":\"9876543210\"}");
+        b.post("/api/auth/verify", "{\"contact\":\"9876543210\",\"code\":\"" + textedCode("+919876543210") + "\"}");
+        String number = b.book(vehicle("Volt", 1)).path("number").asString();
+        b.finishPayment(number, b.startPayment(number), "pay_1");
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
+        verify(mail, times(1)).send(eq("boss@example.com"), contains("New booking"), anyString());
+        Browser admin = new Browser().login("boss@example.com");
+        assertThat(admin.get("/api/admin/bookings.csv").text()).contains(number);
+        assertThat(admin.get("/api/admin/customers").body().get(1).path("phone").asString()).isEqualTo("+919876543210");
     }
 
     // ---- Booking and payment
@@ -413,7 +502,7 @@ class StoreFlowTest {
     // ---- Admin
 
     static final String VEHICLE = """
-            {"name":"New SUV","brand":"Test","category":"SUV","fuel":"DIESEL","transmission":"MANUAL","modelYear":2026,
+            {"name":"New SUV","brand":"Test","tagline":"Easy to ride","category":"MOTORCYCLE","fuel":"ELECTRIC","transmission":"AUTOMATIC","modelYear":2026,
              "kmDriven":0,"colour":"Red","description":"","price":900000,"deposit":10000,"stock":1,"rangeKm":120,"topSpeed":75,"batteryKwh":3.2,"chargeHours":4.5}""";
 
     @Test
@@ -509,4 +598,24 @@ class StoreFlowTest {
         assertThat(admin.get("/api/admin/overview").body().path("totals").path("newEnquiries").asLong()).isEqualTo(4);
     }
 
+    @Test
+    void interestFormReachesTheAdmin() {
+        long bike = vehicle("Bike", 1);
+        String form = "{\"vehicleId\":" + bike + ",\"name\":\"Asha\",\"phone\":\"9876543210\",\"pincode\":\"%s\"}";
+        Browser b = new Browser();
+        assertThat(b.post("/api/enquiries/interest", form.formatted("12")).status()).isEqualTo(400);
+        assertThat(b.post("/api/enquiries/interest", form.formatted("411001")).status()).isEqualTo(200);
+        assertThat(b.post("/api/enquiries/interest", form.formatted("411001").replace("" + bike + ",\"n", "null,\"n")).status()).isEqualTo(200);
+        JsonNode rows = new Browser().login("boss@example.com").get("/api/admin/enquiries").body();
+        assertThat(rows.get(0).path("vehicleName").isNull()).isTrue();
+        assertThat(rows.get(1).path("kind").asString()).isEqualTo("INTEREST");
+        assertThat(rows.get(1).path("pincode").asString()).isEqualTo("411001");
+    }
+
+    @Test
+    void onlyScootersAndBikesCanBeAdded() {
+        Browser admin = new Browser().login("boss@example.com");
+        assertThat(admin.post("/api/admin/vehicles", VEHICLE.replace("MOTORCYCLE", "SUV")).status()).isEqualTo(400);
+        assertThat(admin.post("/api/admin/vehicles", VEHICLE).body().path("tagline").asString()).isEqualTo("Easy to ride");
+    }
 }

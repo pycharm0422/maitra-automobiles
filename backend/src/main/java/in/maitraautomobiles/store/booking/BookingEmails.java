@@ -31,10 +31,12 @@ class BookingEmails {
                 + "\n\nDeposit paid: " + Rupees.format(b.depositTotal())
                 + "\nBalance due: " + Rupees.format(b.balance());
 
-        sendQuietly(b.email(), "Booking " + b.number() + " is confirmed",
-                "Hello " + b.customerName() + ",\n\nYour booking is confirmed.\n\n" + summary
-                        + "\n\nWe will call you on " + b.phone() + " about the balance and delivery.\n\n"
-                        + "See your booking: " + props.baseUrl() + "/bookings/" + b.number() + "\n\nMaitra Automobiles");
+        if (b.email() != null) {
+            sendQuietly(b.email(), "Booking " + b.number() + " is confirmed",
+                    "Hello " + b.customerName() + ",\n\nYour booking is confirmed.\n\n" + summary
+                            + "\n\nWe will call you on " + b.phone() + " about the balance and delivery.\n\n"
+                            + "See your booking: " + props.baseUrl() + "/bookings/" + b.number() + "\n\nMaitra Automobiles");
+        }
 
         boolean flagged = b.attention() != null;
         for (String admin : props.adminEmails()) {

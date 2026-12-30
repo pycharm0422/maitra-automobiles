@@ -1,9 +1,9 @@
-export type Category = "HATCHBACK" | "SEDAN" | "SUV" | "MPV" | "MOTORCYCLE" | "SCOOTER" | "COMMERCIAL";
+export type Category = "SCOOTER" | "MOTORCYCLE";
 export type Fuel = "PETROL" | "DIESEL" | "CNG" | "ELECTRIC" | "HYBRID";
 export type BookingStatus = "PENDING_PAYMENT" | "EXPIRED" | "CONFIRMED" | "READY" | "DELIVERED" | "CANCELLED";
 
 export interface Vehicle {
-  id: number; name: string; brand: string; category: Category; fuel: Fuel; transmission: "MANUAL" | "AUTOMATIC";
+  id: number; name: string; brand: string; tagline: string; category: Category; fuel: Fuel; transmission: "MANUAL" | "AUTOMATIC";
   modelYear: number; kmDriven: number; colour: string; description: string; price: number; deposit: number;
   stock: number; imageIds: number[];
   /** Null when they do not apply, as for a petrol vehicle. */
@@ -18,9 +18,10 @@ export interface Booking {
 export interface Checkout { mode: "razorpay" | "demo"; keyId: string; orderId: string; amount: number; bookingNumber: string }
 export interface Config {
   business: { name: string; phone: string; email: string; address: string };
-  googleLogin: boolean; demoPayments: boolean;
+  googleLogin: boolean; demoPayments: boolean; mobileCodes: boolean;
 }
-export interface Me { email: string; name: string; admin: boolean }
+/** The email or the phone can be null, but never both. */
+export interface Me { email: string | null; phone: string | null; name: string; admin: boolean; hasPassword: boolean }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }

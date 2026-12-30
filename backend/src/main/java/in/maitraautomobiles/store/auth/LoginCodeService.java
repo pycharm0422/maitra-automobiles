@@ -1,58 +1,64 @@
 package in.maitraautomobiles.store.auth;
 
 import in.maitraautomobiles.store.common.ApiException;
-import in.maitraautomobiles.store.common.Hashing;
 import in.maitraautomobiles.store.common.AppProperties;
-import in.maitraautomobiles.store.mail.EmailSender;
-import java.security.SecureRandom;
+import in.maitraautomobiles.store.common.Hashing;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/** Emailed one-time codes. Each code works once, for 10 minutes, and allows five tries. */
+/** One-time codes by email or SMS. Each code works once, for 10 minutes, and allows five tries. */
 @Service
 class LoginCodeService {
     private static final Logger log = LoggerFactory.getLogger(LoginCodeService.class);
     private static final int MAX_ATTEMPTS = 5;
-    private static final int MINUTE = 60;
     private static final int HOUR = 3600;
 
     private final LoginCodeRepository codes;
-    private final EmailSender email;
+    private final CodeGenerator generator;
+    private final Map<Contact.Kind, CodeSender> senders;
+    private final AppProperties.Login limits;
     private final String secret;
-    private final SecureRandom random = new SecureRandom();
 
-    LoginCodeService(LoginCodeRepository codes, EmailSender email, AppProperties props) {
+    LoginCodeService(LoginCodeRepository codes, CodeGenerator generator, List<CodeSender> senders, AppProperties props) {
         this.codes = codes;
-        this.email = email;
+        this.generator = generator;
+        this.senders = senders.stream().collect(Collectors.toMap(CodeSender::kind, Function.identity()));
+        this.limits = props.login();
         this.secret = props.secret();
     }
 
-    void send(String rawEmail, String ip) {
-        String address = AccountService.normalise(rawEmail);
-        checkLimits(address, ip);
+    /** Sends a code. Returns it only in development, where it is always the same, and null everywhere else. */
+    String send(Contact contact, String ip) {
+        CodeSender sender = senders.get(contact.kind());
+        if (sender == null) {
+            throw ApiException.badRequest("Codes by SMS are not available yet. Please use your email.");
+        }
+        checkLimits(contact, ip);
         codes.deleteOld();
-        String code = "%06d".formatted(random.nextInt(1_000_000));
-        long id = codes.add(address, hash(address, code), ip);
+        String code = generator.next();
+        long id = codes.add(contact.value(), hash(contact, code), ip);
         try {
-            email.send(address, code + " is your Maitra Automobiles login code",
-                    "Your login code is " + code + ".\n\nIt works for 10 minutes. If you did not ask for it, "
-                            + "you can ignore this email.");
+            sender.send(contact.value(), code);
         } catch (RuntimeException e) {
             log.error("Could not send a login code", e);
             codes.delete(id);
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "We could not send the email just now. Please try again in a few minutes.");
+                    "We could not send the code just now. Please try again in a few minutes.");
         }
+        return generator.fixed() ? code : null;
     }
 
-    /** Throws unless this is the newest working code for the email. */
-    void verify(String rawEmail, String code) {
-        String address = AccountService.normalise(rawEmail);
-        var stored = codes.tryNewest(address, MAX_ATTEMPTS)
+    /** Throws unless this is the newest working code for the email or number. */
+    void verify(Contact contact, String code) {
+        var stored = codes.tryNewest(contact.value(), MAX_ATTEMPTS)
                 .orElseThrow(() -> ApiException.badRequest("This code has expired. Please ask for a new one."));
-        if (!Hashing.matches(stored.codeHash(), hash(address, code))) {
+        if (!Hashing.matches(stored.codeHash(), hash(contact, code))) {
             throw ApiException.badRequest("That code is not right. Please check it and try again.");
         }
         if (!codes.markUsed(stored.id())) {
@@ -60,16 +66,17 @@ class LoginCodeService {
         }
     }
 
-    private void checkLimits(String address, String ip) {
-        if (codes.sentToEmail(address, MINUTE) > 0) {
+    private void checkLimits(Contact contact, String ip) {
+        if (codes.sentTo(contact.value(), limits.resendSeconds()) > 0) {
             throw ApiException.tooMany("We just sent a code. Please wait a minute before asking for another.");
         }
-        if (codes.sentToEmail(address, HOUR) >= 5 || codes.sentFromIp(ip, HOUR) >= 20) {
+        if (codes.sentTo(contact.value(), HOUR) >= limits.codesPerHour()
+                || codes.sentFromIp(ip, HOUR) >= limits.codesPerHour() * 4L) {
             throw ApiException.tooMany("Too many codes requested. Please try again in an hour.");
         }
     }
 
-    private String hash(String address, String code) {
-        return Hashing.hmacSha256(secret, address + "|" + code);
+    private String hash(Contact contact, String code) {
+        return Hashing.hmacSha256(secret, contact.value() + "|" + code);
     }
 }

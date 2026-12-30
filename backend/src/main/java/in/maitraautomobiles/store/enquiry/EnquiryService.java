@@ -1,25 +1,36 @@
 package in.maitraautomobiles.store.enquiry;
 
 import in.maitraautomobiles.store.common.ApiException;
+import in.maitraautomobiles.store.common.AppProperties;
+import in.maitraautomobiles.store.enquiry.EnquiryRepository.NewEnquiry;
 import in.maitraautomobiles.store.vehicle.VehicleCatalog;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
 class EnquiryService {
-    private static final int MAX_PER_HOUR = 5;
     private static final List<String> STATUSES = List.of("NEW", "CONTACTED", "CLOSED");
 
     private final EnquiryRepository enquiries;
     private final VehicleCatalog vehicles;
+    private final int maxPerHour;
 
-    EnquiryService(EnquiryRepository enquiries, VehicleCatalog vehicles) {
+    EnquiryService(EnquiryRepository enquiries, VehicleCatalog vehicles, AppProperties props) {
         this.enquiries = enquiries;
         this.vehicles = vehicles;
+        this.maxPerHour = props.enquiriesPerHour();
     }
 
     void send(EnquiryInput in, Long userId, String ip) {
-        if (enquiries.sentInLastHour(ip) >= MAX_PER_HOUR) {
+        save(new NewEnquiry("QUESTION", in.vehicleId(), in.name(), in.phone(), in.email(), null, in.message()), userId, ip);
+    }
+
+    void interested(InterestInput in, Long userId, String ip) {
+        save(new NewEnquiry("INTEREST", in.vehicleId(), in.name(), in.phone(), null, in.pincode(), ""), userId, ip);
+    }
+
+    private void save(NewEnquiry in, Long userId, String ip) {
+        if (enquiries.sentInLastHour(ip) >= maxPerHour) {
             throw ApiException.tooMany("You have sent several enquiries already. We will get back to you soon.");
         }
         if (in.vehicleId() != null) {

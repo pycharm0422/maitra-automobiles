@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app")
 public record AppProperties(String baseUrl, String secret, List<String> adminEmails, boolean seedSamples,
-                            Business business, Google google, Payments payments, Mail mail) {
+                            int enquiriesPerHour, Login login, Business business, Google google, Payments payments,
+                            Mail mail, Sms sms) {
 
     public AppProperties {
         if (secret == null || secret.length() < 32) {
@@ -17,9 +18,14 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
         if (!List.of("resend", "log").contains(mail.mode())) {
             throw new IllegalStateException("MAIL_MODE must be resend or log");
         }
+        if (!List.of("none", "log").contains(sms.mode())) {
+            throw new IllegalStateException("SMS_MODE must be none or log");
+        }
         adminEmails = adminEmails == null ? List.of()
                 : adminEmails.stream().map(e -> e.trim().toLowerCase()).filter(e -> !e.isEmpty()).toList();
     }
+
+    public record Login(String fixedCode, int resendSeconds, int codesPerHour) {}
 
     public record Business(String name, String phone, String email, String address) {}
 
@@ -39,4 +45,10 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
     }
 
     public record Mail(String mode, String resendKey, String from) {}
+
+    public record Sms(String mode) {
+        public boolean enabled() {
+            return !mode.equals("none");
+        }
+    }
 }

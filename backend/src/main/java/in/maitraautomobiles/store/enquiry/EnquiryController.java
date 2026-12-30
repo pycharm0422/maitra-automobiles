@@ -19,6 +19,16 @@ class EnquiryController {
     /** Open to visitors who are not logged in. */
     @PostMapping("/api/enquiries")
     void send(@Valid @RequestBody EnquiryInput in, @AuthenticationPrincipal AppUser user, HttpServletRequest request) {
-        enquiries.send(in, user == null ? null : user.id(), request.getRemoteAddr());
+        enquiries.send(in, idOf(user), request.getRemoteAddr());
+    }
+
+    /** The short "I am interested" form that opens after login. */
+    @PostMapping("/api/enquiries/interest")
+    void interested(@Valid @RequestBody InterestInput in, @AuthenticationPrincipal AppUser user, HttpServletRequest request) {
+        enquiries.interested(in, idOf(user), request.getRemoteAddr());
+    }
+
+    private static Long idOf(AppUser user) {
+        return user == null ? null : user.id();
     }
 }

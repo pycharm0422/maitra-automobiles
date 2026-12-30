@@ -1,45 +1,28 @@
 import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router";
 import type { BookingStatus, Vehicle } from "./api";
-import { Drawing } from "./drawings";
-import { FUELS, STATUSES, fullName, rupees, summary } from "./format";
+import { Drawing, scene } from "./drawings";
+import { STATUSES, fullName } from "./format";
 
 export function useTitle(title: string) {
   useEffect(() => { document.title = title ? `${title} | Maitra Automobiles` : "Maitra Automobiles"; }, [title]);
 }
 
-/**
- * An Indian number plate. Its colours follow the real rules: green for electric, yellow for commercial,
- * white for everything else.
- */
-export function Plate({ children, kind = "private", large }: { children: ReactNode; kind?: "private" | "electric" | "commercial"; large?: boolean }) {
-  return <span className={`plate plate-${kind}${large ? " plate-large" : ""}`}><span className="plate-ind" aria-hidden="true">IND</span><span>{children}</span></span>;
+/** Shows a booking number the way an Indian number plate shows a registration. */
+export function Plate({ children, large }: { children: ReactNode; large?: boolean }) {
+  return <span className={`plate${large ? " plate-large" : ""}`}><span className="plate-ind" aria-hidden="true">IND</span><span>{children}</span></span>;
 }
 
-export const plateKind = (v: Vehicle) => (v.fuel === "ELECTRIC" ? "electric" : v.category === "COMMERCIAL" ? "commercial" : "private");
+export const Arrow = () => <span className="arrow" aria-hidden="true">→</span>;
 
-export function VehicleCard({ vehicle: v }: { vehicle: Vehicle }) {
-  return (
-    <Link to={`/vehicles/${v.id}`} className={`card${v.stock ? "" : " card-sold"}`}>
-      <VehiclePicture vehicle={v} />
-      <div className="card-body">
-        <Plate kind={plateKind(v)}>{v.modelYear} {FUELS[v.fuel]}</Plate>
-        <h3>{fullName(v)}</h3>
-        <p className="muted">{summary(v)}</p>
-        <p className="card-price">{rupees(v.price)}</p>
-        <p className="card-deposit">{v.stock ? <>Book with {rupees(v.deposit)}</> : "Booked out"}</p>
-      </div>
-    </Link>
-  );
-}
-
+/** A vehicle's photo, or a drawing in front of a painted scene. */
 export function VehiclePicture({ vehicle: v, imageId = v.imageIds[0] }: { vehicle: Vehicle; imageId?: number }) {
-  return (
-    <div className="picture">
-      {imageId ? <img src={`/api/images/${imageId}`} alt={fullName(v)} loading="lazy" /> : <Drawing vehicle={v} />}
-    </div>
-  );
+  return imageId
+    ? <div className="picture"><img src={`/api/images/${imageId}`} alt={fullName(v)} loading="lazy" /></div>
+    : <div className={`picture scene-${scene(v.colour)}`}><Drawing vehicle={v} /></div>;
 }
+
+/** The brand in heavy type and the model in light type. */
+export const VehicleName = ({ vehicle: v }: { vehicle: Vehicle }) => <><b>{v.brand}</b> {v.name}</>;
 
 export function Status({ value }: { value: BookingStatus }) {
   return <span className={`status status-${value.toLowerCase()}`}>{STATUSES[value]}</span>;

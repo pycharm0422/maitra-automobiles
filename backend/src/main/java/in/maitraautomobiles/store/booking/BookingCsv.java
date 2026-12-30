@@ -28,7 +28,7 @@ class BookingCsv {
 
     private List<Object> row(Booking b) {
         String vehicles = bookings.itemsOf(b).stream().map(BookingItem::vehicleName).collect(Collectors.joining("; "));
-        return List.of(b.number(), b.status(), date(b.createdAt()), date(b.paidAt()), b.customerName(), b.email(),
+        return List.of(b.number(), b.status(), date(b.createdAt()), date(b.paidAt()), b.customerName(), text(b.email()),
                 b.phone(), b.address(), b.city(), b.state(), b.pincode(), vehicles, b.priceTotal(), b.depositTotal(),
                 b.balance());
     }
@@ -40,6 +40,10 @@ class BookingCsv {
             s = "'" + s;
         }
         return "\"" + s.replace("\"", "\"\"") + "\"";
+    }
+
+    private static String text(String s) {
+        return s == null ? "" : s;
     }
 
     private static String date(OffsetDateTime t) {

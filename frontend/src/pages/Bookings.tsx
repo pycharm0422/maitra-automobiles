@@ -12,7 +12,7 @@ export function Bookings() {
   const { data, error } = useLoad(() => get<Booking[]>("/bookings"));
   if (error) return <Problem>{error}</Problem>;
   if (!data) return <Waiting />;
-  if (!data.length) return <section className="narrow"><h1>No bookings yet</h1><p>Your bookings and their status will show here.</p><Link className="button" to="/">See all scooters</Link></section>;
+  if (!data.length) return <section className="narrow"><h1>No bookings yet</h1><p>Your bookings and their status will show here.</p><Link className="button" to="/">See all vehicles</Link></section>;
   return (
     <section>
       <h1>My bookings</h1>
@@ -72,7 +72,7 @@ export function BookingPage() {
       <div>
         {b.paidAt && outcome?.paid && <div className="result result-good" role="status">
           <h1>Booking confirmed</h1>
-          <p>We received your deposit of {rupees(b.depositTotal)} and emailed the details to {me?.email}. We will call you on {b.phone} about the balance and delivery.</p>
+          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {b.phone} about the balance and delivery.</p>
         </div>}
         {unpaid && outcome && !outcome.paid && <div className="result result-bad" role="alert">
           <h1>Payment not completed</h1><p>{outcome.reason}</p>

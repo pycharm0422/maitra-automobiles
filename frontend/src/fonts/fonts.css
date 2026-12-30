@@ -1,5 +1,0 @@
-/* The rupee sign lives in the large Hindi font files. These cut-down files (Open Font License) hold only that sign. */
-@font-face { font-family: "Rajdhani"; font-weight: 600; font-display: swap; src: url("./rajdhani-rupee-600.woff2") format("woff2"); unicode-range: U+20B9; }
-@font-face { font-family: "Rajdhani"; font-weight: 700; font-display: swap; src: url("./rajdhani-rupee-700.woff2") format("woff2"); unicode-range: U+20B9; }
-@font-face { font-family: "Mukta"; font-weight: 400; font-display: swap; src: url("./mukta-rupee-400.woff2") format("woff2"); unicode-range: U+20B9; }
-@font-face { font-family: "Mukta"; font-weight: 600; font-display: swap; src: url("./mukta-rupee-600.woff2") format("woff2"); unicode-range: U+20B9; }

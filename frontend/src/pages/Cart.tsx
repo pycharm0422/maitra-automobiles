@@ -20,7 +20,7 @@ export function Cart() {
     }
   }
 
-  if (!cart.length) return <section className="narrow"><h1>Your cart is empty</h1><p>Add a scooter to book it with a deposit.</p><Link className="button" to="/">See all scooters</Link></section>;
+  if (!cart.length) return <section className="narrow"><h1>Your cart is empty</h1><p>Choose Buy now on a scooter or bike to book it with a deposit.</p><Link className="button" to="/">See all vehicles</Link></section>;
   return (
     <section className="two">
       <div>
