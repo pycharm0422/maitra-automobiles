@@ -1,23 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { api, message, type Booking } from "../api";
-import { Field, Problem, useTitle } from "../components";
+import { Field, PhoneInput, Problem, useTitle } from "../components";
 import { callable, fullName, rupees } from "../format";
 import { useStore } from "../store";
 import { Summary } from "./Cart";
 
 export function CheckoutPage() {
   useTitle("Book");
-  const { me, cart } = useStore();
+  const { me, cart, config } = useStore();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [atStore, setAtStore] = useState(false);
   if (!cart.length) return <Navigate to="/cart" replace />;
   const deposit = cart.reduce((n, v) => n + v.deposit, 0);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const contact = Object.fromEntries(new FormData(e.currentTarget));
+    const contact = { ...Object.fromEntries(new FormData(e.currentTarget)), atStore };
     setBusy(true);
     setProblem("");
     try {
@@ -33,16 +34,21 @@ export function CheckoutPage() {
     <form className="two" onSubmit={submit}>
       <div>
         <h1>Your details</h1>
-        <p className="muted">We use these to call you about the balance and delivery.
+        <p className="muted">We use these to call you about the balance and {atStore ? "when to collect it" : "delivery"}.
           {me && !me.email && <> To get the confirmation by email too, <Link to="/account">add your email</Link>.</>}</p>
         <Field label="Full name"><input name="name" autoComplete="name" defaultValue={me?.name} maxLength={120} required /></Field>
-        <Field label="Mobile number"><input name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" defaultValue={callable(me?.phone)} required /></Field>
-        <Field label="Address"><textarea name="address" autoComplete="street-address" rows={2} maxLength={500} required /></Field>
-        <div className="row">
-          <Field label="City"><input name="city" autoComplete="address-level2" maxLength={80} required /></Field>
-          <Field label="State"><input name="state" autoComplete="address-level1" maxLength={80} required /></Field>
-          <Field label="PIN code"><input name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required /></Field>
-        </div>
+        <Field label="Mobile number"><PhoneInput placeholder="98765 43210" defaultValue={callable(me?.phone)} /></Field>
+        <label className="check"><input type="checkbox" checked={atStore} onChange={(e) => setAtStore(e.target.checked)} />
+          <span><strong>At store</strong><small>I will collect it at the store{config?.business.address && `, ${config.business.address}`}. No address needed.</small></span></label>
+        {/* A disabled part of a form is neither checked nor sent, and keeps what was typed. */}
+        <fieldset hidden={atStore} disabled={atStore}>
+          <Field label="Address"><textarea name="address" autoComplete="street-address" rows={2} maxLength={500} required /></Field>
+          <div className="row">
+            <Field label="City"><input name="city" autoComplete="address-level2" maxLength={80} required /></Field>
+            <Field label="State"><input name="state" autoComplete="address-level1" maxLength={80} required /></Field>
+            <Field label="PIN code"><input name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required /></Field>
+          </div>
+        </fieldset>
       </div>
       <Summary items={cart}>
         <ul className="plain">{cart.map((v) => <li key={v.id}>{fullName(v)}</li>)}</ul>

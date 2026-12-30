@@ -17,7 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 class AccountController {
-    record Me(String email, String phone, String name, boolean admin, boolean hasPassword) {}
+    /** A newcomer has never logged in before now. */
+    record Me(String email, String phone, String name, boolean admin, boolean hasPassword, boolean newcomer) {}
 
     record NameInput(@NotBlank(message = "Enter your name.") @Size(max = 120, message = "The name is too long.") String name) {}
 
@@ -69,6 +70,6 @@ class AccountController {
 
     private Me view(AppUser user) {
         return new Me(user.email(), user.phone(), user.name() == null ? "" : user.name(), user.admin(),
-                users.hasPassword(user.id()));
+                users.hasPassword(user.id()), users.isFirstLogin(user.id()));
     }
 }

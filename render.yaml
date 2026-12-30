@@ -34,6 +34,8 @@ services:
       - { key: APP_BASE_URL, sync: false }
       - { key: ADMIN_EMAILS, sync: false }
       - { key: ADMIN_PHONE, sync: false }
+      - { key: GMAIL_ADDRESS, sync: false }
+      - { key: GMAIL_APP_PASSWORD, sync: false }
       - { key: RESEND_API_KEY, sync: false }
       - { key: MAIL_FROM, sync: false }
       - { key: RAZORPAY_KEY_ID, sync: false }

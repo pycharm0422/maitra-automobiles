@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { api, type Category } from "./api";
-import { Flag, Problem } from "./components";
+import { Flag, PhoneInput, Problem } from "./components";
 import { KINDS, callable } from "./format";
 import { Modal } from "./Modal";
 import scooter from "./photos/scooter-silver.webp";
@@ -20,7 +20,7 @@ export const interestPopup = {
 /** Someone who is paying or working in the dashboard is not interrupted. The form waits until they leave that page. */
 const BUSY_PAGES = ["/checkout", "/bookings/", "/admin", "/login"];
 
-/** Opens once for each login, 10 seconds after it. */
+/** Opens once, 10 seconds after someone joins. People who log in again already know us, so it leaves them alone. */
 export function InterestPopup() {
   const { me } = useStore();
   const { pathname } = useLocation();
@@ -28,7 +28,8 @@ export function InterestPopup() {
 
   useEffect(() => {
     const due = interestPopup.due();
-    if (!me || !due || BUSY_PAGES.some((p) => pathname.startsWith(p))) return;
+    if (me && !me.newcomer) interestPopup.done();
+    if (!me?.newcomer || !due || BUSY_PAGES.some((p) => pathname.startsWith(p))) return;
     let timer: number;
     const show = () => {
       if (document.querySelector("dialog[open]")) {
@@ -64,7 +65,7 @@ function InterestForm({ close }: { close: () => void }) {
         <h2>Still deciding?</h2>
         <p>Share your details and we will call to help you choose.</p>
         <input name="name" aria-label="Name" placeholder="Name" autoComplete="name" defaultValue={me?.name} maxLength={120} required />
-        <div className="flagged"><Flag /><input name="phone" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" defaultValue={callable(me?.phone)} required /></div>
+        <div className="flagged"><Flag /><PhoneInput aria-label="Phone number" placeholder="Phone number" defaultValue={callable(me?.phone)} /></div>
         <input name="pincode" aria-label="PIN code" placeholder="PIN code" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required />
         <select name="vehicleId" aria-label="Product interested in" defaultValue="" required>
           <option value="" disabled>Product interested in</option>

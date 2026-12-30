@@ -13,4 +13,9 @@ public final class Phone {
         String digits = typed.trim().replaceFirst("^\\+91", "").replaceAll("\\D", "");
         return "+91" + (digits.length() > 10 ? digits.substring(digits.length() - 10) : digits);
     }
+
+    /** The number as people in India write it, without the 91 in front. */
+    public static String local(String typed) {
+        return normalise(typed).substring(3);
+    }
 }

@@ -1,5 +1,6 @@
 package in.maitraautomobiles.store.enquiry;
 
+import in.maitraautomobiles.store.common.Phone;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -40,7 +41,7 @@ class EnquiryRepository {
                 .param("kind", in.kind()).param("vehicle", in.vehicleId(), Types.BIGINT)
                 .param("user", userId, Types.BIGINT)
                 .param("name", in.name().trim())
-                .param("phone", in.phone().trim())
+                .param("phone", Phone.local(in.phone()))
                 .param("email", in.email(), Types.VARCHAR)
                 .param("pincode", in.pincode(), Types.VARCHAR).param("message", in.message().trim())
                 .param("ip", ip).update();

@@ -9,10 +9,10 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-/** Sends email through Resend's web API, because free hosts block the usual email ports. */
+/** Sends email through Resend's web API, which also works on hosts that block the usual email ports. */
 @Component
 @ConditionalOnProperty(name = "app.mail.mode", havingValue = "resend")
-class ResendEmailSender implements EmailSender {
+class ResendEmailSender implements ServerEmail {
     private final AppProperties.Mail settings;
     private final RestClient http;
 
@@ -32,5 +32,15 @@ class ResendEmailSender implements EmailSender {
                 .header("Authorization", "Bearer " + settings.resendKey())
                 .body(Map.of("from", settings.from(), "to", List.of(to), "subject", subject, "text", text))
                 .retrieve().toBodilessEntity();
+    }
+
+    @Override
+    public boolean ready() {
+        return !settings.resendKey().isBlank();
+    }
+
+    @Override
+    public String name() {
+        return ready() ? "Resend" : "";
     }
 }

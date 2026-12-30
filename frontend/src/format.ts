@@ -26,5 +26,17 @@ export const summary = (v: Vehicle) =>
   v.rangeKm ? `${v.rangeKm} km range${v.topSpeed ? `, ${v.topSpeed} km/h` : ""}` : `${CATEGORIES[v.category]}, ${kilometres(v).toLowerCase()}`;
 export const fullName = (v: Vehicle) => `${v.brand} ${v.name}`;
 
+/** A mobile number as people in India write it: ten digits, without the +91, 91 or 0 in front. */
+export function localPhone(typed: string) {
+  const digits = typed.replace(/\D/g, "");
+  if (typed.trim().startsWith("+91")) return digits.slice(2);
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits.length === 10 ? digits : typed.trim();
+}
+/** An email stays as it is, and a mobile number loses its 91. */
+export const tidyContact = (typed: string) => (/[a-z@]/i.test(typed) ? typed.trim() : localPhone(typed));
+export const dial = (phone: string) => `tel:+91${localPhone(phone)}`;
+
 /** The number for a contact form. The made-up admin number of the test profiles is left out, because nobody can call it. */
-export const callable = (phone?: string | null) => (phone && /^\+91[6-9]\d{9}$/.test(phone) ? phone : "");
+export const callable = (phone?: string | null) => (phone && /^\+91[6-9]\d{9}$/.test(phone) ? localPhone(phone) : "");

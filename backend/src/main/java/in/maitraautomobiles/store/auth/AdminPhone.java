@@ -1,25 +1,27 @@
 package in.maitraautomobiles.store.auth;
 
 import in.maitraautomobiles.store.common.AppProperties;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
+import in.maitraautomobiles.store.common.StoreSettings;
+import org.springframework.stereotype.Component;
 
 /** The mobile number whose account is an admin. It starts from the settings, until an admin changes it in the dashboard. */
-@Repository
+@Component
 class AdminPhone {
-    private final JdbcClient db;
+    private static final String SETTING = "admin-phone";
+
+    private final StoreSettings settings;
     private final String starting;
     private final String alias;
 
-    AdminPhone(JdbcClient db, AppProperties props) {
-        this.db = db;
+    AdminPhone(StoreSettings settings, AppProperties props) {
+        this.settings = settings;
         this.starting = props.adminPhone();
         this.alias = props.adminPhoneAlias();
     }
 
     /** Empty when no number has been set. */
     String current() {
-        return db.sql("select value from store_settings where name = 'admin-phone'").query(String.class).optional().orElse(starting);
+        return settings.find(SETTING).orElse(starting);
     }
 
     /** The made-up number has an alias, so that miscounting its digits does not matter. */
@@ -33,8 +35,6 @@ class AdminPhone {
     }
 
     void change(String number) {
-        db.sql("""
-                insert into store_settings (name, value) values ('admin-phone', ?)
-                on conflict (name) do update set value = excluded.value""").param(number).update();
+        settings.save(SETTING, number);
     }
 }

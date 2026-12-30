@@ -3,6 +3,7 @@ import { api, get, message, untilAnswered, type Config, type Me, type Vehicle } 
 
 interface Store {
   config: Config | null;
+  loadConfig: () => Promise<void>;
   /** undefined while we are still asking the server. */
   me: Me | null | undefined;
   cart: Vehicle[];
@@ -13,7 +14,7 @@ interface Store {
   loadVehicles: () => void;
   /** The login window is open. */
   askingLogin: boolean;
-  /** Opens the login window. Afterwards the visitor goes to "next", with the vehicle they chose in the cart. */
+  /** Opens the login window, unless the visitor turns out to be logged in already. Then the visitor goes to "next", with the vehicle they chose in the cart. */
   askLogin: (next: string, vehicleId?: number) => void;
   closeLogin: () => void;
   /** The server does not answer at the moment. We keep asking. */
@@ -36,13 +37,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [vehiclesError, setVehiclesError] = useState("");
 
-  const [askingLogin, setAskingLogin] = useState(false);
-  const askLogin = useCallback((next: string, vehicleId?: number) => {
-    afterLogin.set(next, vehicleId);
-    setAskingLogin(true);
-  }, []);
-  const closeLogin = useCallback(() => setAskingLogin(false), []);
-
   const [silent, setSilent] = useState(false);
   const [news, announce] = useState("");
 
@@ -59,6 +53,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCart(user ? await get<Vehicle[]>("/cart").catch(() => []) : []);
     setMe(user);
   }, []);
+  const loadConfig = useCallback(() => untilAnswered(() => get<Config>("/config"), setSilent).then(setConfig, () => {}), []);
+
+  const [askingLogin, setAskingLogin] = useState(false);
+  const askLogin = useCallback(async (next: string, vehicleId?: number) => {
+    afterLogin.set(next, vehicleId);
+    // The visitor may have logged in on another tab since this page was opened. A slow server must not delay the window.
+    await Promise.race([refresh(), new Promise((r) => setTimeout(r, 1000))]);
+    setAskingLogin(true);
+  }, [refresh]);
+  const closeLogin = useCallback(() => setAskingLogin(false), []);
   const logout = useCallback(async () => {
     await api("POST", "/auth/logout");
     setMe(null);
@@ -66,12 +70,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    untilAnswered(() => get<Config>("/config"), setSilent).then(setConfig, () => {});
+    loadConfig();
     refresh();
-  }, [refresh]);
+  }, [loadConfig, refresh]);
 
-  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, announce, refresh, logout }),
-    [config, me, cart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, refresh, logout]);
+  const value = useMemo(() => ({ config, loadConfig, me, cart, setCart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, announce, refresh, logout }),
+    [config, loadConfig, me, cart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, refresh, logout]);
   return <Context value={value}>{children}</Context>;
 }
 

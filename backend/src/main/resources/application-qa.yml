@@ -1,7 +1,10 @@
 # qa: for people who test the store before launch, usually on a server that they can all open. It behaves like prod, with
 # random login codes, but it has sample vehicles and takes no real money. It needs its own database and APP_SECRET.
 # Secure cookies are used whenever the address starts with https.
-server.servlet.session.cookie.secure: ${COOKIE_SECURE:}
+server.servlet.session.cookie:
+  # Its own name, because browsers share cookies between every port of localhost.
+  name: maitra_session_qa
+  secure: ${COOKIE_SECURE:}
 app:
   secret: ${APP_SECRET:}
   admin-emails: ${ADMIN_EMAILS:admin@example.com}

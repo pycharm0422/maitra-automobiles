@@ -72,6 +72,10 @@ app:
     mode: ${MAIL_MODE:resend}
     resend-key: ${RESEND_API_KEY:}
     from: ${MAIL_FROM:Maitra Automobiles <no-reply@maitraautomobiles.in>}
+    # When both are set here or in the dashboard, all email goes out from this Gmail account instead.
+    gmail-address: ${GMAIL_ADDRESS:}
+    gmail-app-password: ${GMAIL_APP_PASSWORD:}
+    gmail-server: smtps://smtp.gmail.com:465
   sms:
     # none = no codes by SMS, and the pages hide that choice. log = print them in the server log.
     mode: ${SMS_MODE:none}

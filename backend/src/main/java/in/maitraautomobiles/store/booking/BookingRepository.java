@@ -1,6 +1,7 @@
 package in.maitraautomobiles.store.booking;
 
 import in.maitraautomobiles.store.common.IndiaTime;
+import in.maitraautomobiles.store.common.Phone;
 import in.maitraautomobiles.store.vehicle.Vehicle;
 import java.sql.Types;
 import java.time.ZonedDateTime;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class BookingRepository {
     private static final String SELECT = """
-            select b.id, b.number, b.user_id, u.email, b.customer_name, b.phone, b.address, b.city, b.state, b.pincode,
+            select b.id, b.number, b.user_id, u.email, b.customer_name, b.phone, b.at_store, b.address, b.city, b.state, b.pincode,
                    b.status, b.price_total, b.deposit_total, b.provider_order_id, b.stock_held, b.hold_expires_at,
                    b.attention, b.created_at, b.paid_at
             from bookings b join users u on u.id = b.user_id\s""";
@@ -70,12 +71,16 @@ class BookingRepository {
         long sequence = db.sql("select nextval('booking_number_seq')").query(Long.class).single();
         String number = "MA%d-%d".formatted(ZonedDateTime.now(IndiaTime.ZONE).getYear() % 100, sequence);
         long id = db.sql("""
-                insert into bookings (number, user_id, customer_name, phone, address, city, state, pincode,
+                insert into bookings (number, user_id, customer_name, phone, at_store, address, city, state, pincode,
                                       price_total, deposit_total)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""")
-                .params(number, userId, c.name().trim(), c.phone().trim(), c.address().trim(), c.city().trim(),
-                        c.state().trim(), c.pincode().trim(), vehicles.stream().mapToLong(Vehicle::price).sum(),
-                        vehicles.stream().mapToLong(Vehicle::deposit).sum())
+                values (:number, :user, :name, :phone, :atStore, :address, :city, :state, :pincode, :price, :deposit)
+                returning id""")
+                .param("number", number).param("user", userId).param("name", c.name().trim())
+                .param("phone", Phone.local(c.phone())).param("atStore", c.atStore())
+                .param("address", c.address(), Types.VARCHAR).param("city", c.city(), Types.VARCHAR)
+                .param("state", c.state(), Types.VARCHAR).param("pincode", c.pincode(), Types.VARCHAR)
+                .param("price", vehicles.stream().mapToLong(Vehicle::price).sum())
+                .param("deposit", vehicles.stream().mapToLong(Vehicle::deposit).sum())
                 .query(Long.class).single();
         for (Vehicle v : vehicles) {
             db.sql("insert into booking_items (booking_id, vehicle_id, vehicle_name, price, deposit) values (?, ?, ?, ?, ?)")

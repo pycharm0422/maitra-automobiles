@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
 import type { BookingStatus, Vehicle } from "./api";
 import { Drawing, Wheel, scene } from "./drawings";
-import { STATUSES, fullName } from "./format";
+import { STATUSES, fullName, localPhone } from "./format";
 
 export function useTitle(title: string) {
   useEffect(() => { document.title = title ? `${title} | Maitra Automobiles` : "Maitra Automobiles"; }, [title]);
@@ -39,6 +39,11 @@ export function Waiting() {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
+
+/** A box for a mobile number. It takes away a 91 or 0 that someone typed in front. */
+export const PhoneInput = (props: ComponentProps<"input">) => (
+  <input name="phone" type="tel" autoComplete="tel-national" onBlur={(e) => { e.currentTarget.value = localPhone(e.currentTarget.value); }} required {...props} />
+);
 
 /** A circle and a tick that draw themselves. */
 export const Tick = () => (

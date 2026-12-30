@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 class BookingController {
     /** What the customer sees. Notes for the admin are left out. */
     record CustomerView(String number, BookingStatus status, List<BookingItem> items, long priceTotal, long depositTotal,
-                        String customerName, String phone, String address, String city, String state, String pincode,
+                        String customerName, String phone, boolean atStore, String address, String city, String state, String pincode,
                         OffsetDateTime createdAt, OffsetDateTime paidAt, OffsetDateTime holdExpiresAt) {}
 
     private final BookingService bookings;
@@ -43,7 +43,7 @@ class BookingController {
 
     private CustomerView view(Booking b) {
         return new CustomerView(b.number(), b.status(), bookings.itemsOf(b), b.priceTotal(), b.depositTotal(),
-                b.customerName(), b.phone(), b.address(), b.city(), b.state(), b.pincode(), b.createdAt(), b.paidAt(),
+                b.customerName(), b.phone(), b.atStore(), b.address(), b.city(), b.state(), b.pincode(), b.createdAt(), b.paidAt(),
                 b.holdExpiresAt());
     }
 }

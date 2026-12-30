@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,25 +40,33 @@ class AuthController {
     private final PasswordService passwords;
     private final AccountService accounts;
     private final SessionOpener sessions;
+    private final LoginWays ways;
 
     AuthController(ContactReader contacts, LoginCodeService codes, PasswordService passwords, AccountService accounts,
-                   SessionOpener sessions) {
+                   SessionOpener sessions, LoginWays ways) {
         this.contacts = contacts;
         this.codes = codes;
         this.passwords = passwords;
         this.accounts = accounts;
         this.sessions = sessions;
+        this.ways = ways;
     }
 
+    /** Someone who is logged in can also get a code for a contact that is not for logging in, to add it to the account. */
     @PostMapping("/code")
-    CodeSent sendCode(@Valid @RequestBody ContactInput in, HttpServletRequest request) {
-        return new CodeSent(codes.send(contacts.read(in.contact()), request.getRemoteAddr()));
+    CodeSent sendCode(@Valid @RequestBody ContactInput in, @AuthenticationPrincipal AppUser user, HttpServletRequest request) {
+        Contact contact = contacts.read(in.contact());
+        if (user == null) {
+            ways.check(contact);
+        }
+        return new CodeSent(codes.send(contact, request.getRemoteAddr()));
     }
 
     /** A right code proves who the visitor is, so it can open an account, log in, or replace a forgotten password. */
     @PostMapping("/verify")
     void verify(@Valid @RequestBody CodeInput in, HttpServletRequest request, HttpServletResponse response) {
         Contact contact = contacts.read(in.contact());
+        ways.check(contact);
         if (in.password() != null) {
             passwords.checkUsable(in.password());
         }
@@ -72,6 +81,7 @@ class AuthController {
     @PostMapping("/password")
     void password(@Valid @RequestBody PasswordInput in, HttpServletRequest request, HttpServletResponse response) {
         Contact contact = contacts.read(in.contact());
+        ways.check(contact);
         passwords.verify(contact, in.password(), request.getRemoteAddr());
         sessions.open(accounts.signIn(contact, null), request, response);
     }

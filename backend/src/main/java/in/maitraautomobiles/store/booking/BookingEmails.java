@@ -34,14 +34,15 @@ class BookingEmails {
         if (b.email() != null) {
             sendQuietly(b.email(), "Booking " + b.number() + " is confirmed",
                     "Hello " + b.customerName() + ",\n\nYour booking is confirmed.\n\n" + summary
-                            + "\n\nWe will call you on " + b.phone() + " about the balance and delivery.\n\n"
+                            + "\n\nWe will call you on " + b.phone() + " about the balance and "
+                            + (b.atStore() ? "when to collect it at the store" : "delivery") + ".\n\n"
                             + "See your booking: " + props.baseUrl() + "/bookings/" + b.number() + "\n\nMaitra Automobiles");
         }
 
         boolean flagged = b.attention() != null;
         for (String admin : props.adminEmails()) {
             sendQuietly(admin, "New booking " + b.number() + (flagged ? " needs attention" : ""),
-                    b.customerName() + ", " + b.phone() + ", " + b.city() + "\n\n" + summary
+                    b.customerName() + ", " + b.phone() + "\n" + b.destination() + "\n\n" + summary
                             + (flagged ? "\n\nNeeds attention: " + b.attention() : "")
                             + "\n\n" + props.baseUrl() + "/admin/bookings");
         }

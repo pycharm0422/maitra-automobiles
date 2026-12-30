@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useTitle } from "../components";
+import { Social } from "../Social";
 import { useStore } from "../store";
 
 /** Marks a business decision that only the owner can make. None may remain when the store opens. */
@@ -20,7 +21,8 @@ export function PolicyPage() {
     about: ["About us", <>
       <p>Maitra Automobiles sells electric scooters and bikes. You can choose one here, hold it with a deposit and complete the purchase with us directly.</p>
       <p><Todo>a few lines about the business, such as where it is and when it started</Todo></p></>],
-    contact: ["Contact us", <>{contact}<p>To ask about a vehicle, open its page and choose “Ask a question first”.</p></>],
+    contact: ["Contact us", <>{contact}<p>To ask about a vehicle, open its page and choose Enquire.</p>
+      {!!config?.links.length && <><h2>Follow us</h2><Social links={config.links} /></>}</>],
     pricing: ["Pricing", <>
       <p>All prices are in Indian rupees. Each vehicle page shows the full price, the booking deposit and the balance.</p>
       <p>The deposit counts towards the full price. We add no fee for paying online.</p>

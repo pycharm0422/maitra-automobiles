@@ -38,6 +38,11 @@ class UserRepository {
                 .param("contact", contact.value()).param("name", name, Types.VARCHAR).query(AppUser.class).single();
     }
 
+    /** Both times are the same until the second login. */
+    boolean isFirstLogin(long id) {
+        return db.sql("select last_login_at = created_at from users where id = ?").param(id).query(Boolean.class).single();
+    }
+
     void setRole(long id, String role) {
         db.sql("update users set role = ? where id = ?").params(role, id).update();
     }

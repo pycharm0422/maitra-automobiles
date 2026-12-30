@@ -88,8 +88,8 @@ with live Razorpay keys outside prod.
 | test | `docker compose -f docker-compose.test.yml up --build` | http://localhost:8081 |
 | qa | `docker compose -f docker-compose.qa.yml up --build` | http://localhost:8082 |
 
-Each has its own database, so they never mix and can run side by side. Log in to one at a time, or use a private window for
-the second, because browsers share logins between ports on `localhost`.
+Each has its own database, so they never mix and can run side by side. You can be logged in to each at the
+same time.
 
 In test and qa the login code is random. After asking for one, read it with this command, or with `qa` in place of `test`:
 
@@ -122,8 +122,11 @@ the dev profile where other people can open it.
 
 ## Accounts
 
-- Logging in and signing up are one step. People enter their mobile number and a code, and a new number gets an account.
-- They can use an email code, a password or Google instead. A password is set in My account.
+- Logging in and signing up are one step. One box takes an email or a mobile number, and the code that we send opens an
+  account for someone new. A `+91`, `91` or `0` in front of a mobile number is removed.
+- They can use a password or Google instead. A password is set in My account.
+- The admin chooses email, mobile or both in the dashboard, under Settings. The store refuses a choice that would lock the
+  admin out.
 - An email or number is saved only after its code is right. My account lets people add the other one.
 - The admin is whoever has the admin mobile number, or an email in `ADMIN_EMAILS`. An admin changes the number in the
   dashboard, under Settings, with a code sent to the new number. After that, `ADMIN_PHONE` is no longer used.
@@ -131,17 +134,37 @@ the dev profile where other people can open it.
   work too.
 - To connect an SMS company, implement `SmsSender` in the `sms` package and turn it on in `application-prod.yml`.
 
+## Settings in the dashboard
+
+An admin changes these under Admin > Settings, and they work at once, without a restart:
+
+- **Login and sign-up:** email, mobile number or both.
+- **Email:** the Gmail account that login codes and booking emails come from. See below.
+- **Social pages:** the Facebook, Instagram and other links on the contact page.
+- **Admin mobile number.**
+
+### Sending email from Gmail
+
+1. Turn on 2-Step Verification for the Gmail account.
+2. Create an app password at https://myaccount.google.com/apppasswords.
+3. In the dashboard, under Settings > Email, enter the address and the app password. The store sends a test email, and saves
+   the account only if Gmail accepts it. The app password is stored encrypted with `APP_SECRET`.
+
+Changing the Google account's password cancels its app passwords, so create a new one then. A new live store has nobody
+logged in who could open the dashboard, so give it `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD`, or a Resend key, before it
+starts. The free servers of some hosts block email ports, Render's included. Its paid ones do not.
+
 ## How the code is organised
 
 The server has one package for each part of the store: `vehicle`, `cart`, `booking`, `payment`, `enquiry`, `auth`, `mail`,
-`sms` and `report`. It follows the SOLID principles:
+`sms`, `social` and `report`. It follows the SOLID principles:
 
 - **Single responsibility.** Controllers handle web requests, services hold the rules, and repositories hold the SQL.
 - **Open for extension.** A new payment company is a new `PaymentGateway`, a controller for its replies, and one entry in
   `frontend/src/payment/index.ts`. The booking rules do not change.
 - **Substitution.** The demo and Razorpay gateways, and the logged and real emails, can stand in for each other.
 - **Small interfaces.** The cart sees only `VehicleCatalog`. Only bookings use `VehicleStock`.
-- **Depend on interfaces.** Bookings use `EmailSender`, never Resend, and photos could move out of the database by
+- **Depend on interfaces.** Bookings use `EmailSender`, never Gmail or Resend, and photos could move out of the database by
   replacing `PhotoStore`.
 
 The movements on the pages are all in `frontend/src/motion.css` and `motion.ts`. To change the speed or remove one, edit it
@@ -179,7 +202,8 @@ Set these on the host. Never put them in the code.
 | `ADMIN_PHONE` | The admin's real mobile number at first. It can log in with a code once an SMS company is connected |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The database. For Neon, also set `DB_PARAMS=sslmode=require` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. The button is hidden until both are set. In Google's console, allow the redirect `<store address>/login/oauth2/code/google` |
-| `RESEND_API_KEY`, `MAIL_FROM` | Sending email. The sender's domain must be verified in Resend |
+| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Sending email from Gmail, until an admin enters an account in the dashboard |
+| `RESEND_API_KEY`, `MAIL_FROM` | Another way of sending email, used when there is no Gmail account. The sender's domain must be verified in Resend |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay. Start with test keys |
 | `BUSINESS_PHONE`, `BUSINESS_EMAIL`, `BUSINESS_ADDRESS` | Shown in the footer and on the contact page |
 

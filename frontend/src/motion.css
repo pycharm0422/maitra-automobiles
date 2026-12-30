@@ -22,7 +22,7 @@
   @keyframes turn { to { rotate: -1turn; } }
 
   /* Buttons, links and fields */
-  .button, .round, .close, .thumbs button, .choice button, .admin > nav a { transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
+  .button, .round, .close, .thumbs button, .admin > nav a { transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
   .button:not(:disabled):active, .round:active { scale: .97; }
   .button { position: relative; overflow: hidden; }
   .button::after { content: ""; position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 36rem; height: 36rem; margin: -18rem; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; }

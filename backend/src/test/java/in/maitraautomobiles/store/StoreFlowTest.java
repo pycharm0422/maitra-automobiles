@@ -88,6 +88,7 @@ class StoreFlowTest {
     void clean() {
         db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
         razorpayDown = false;
+        org.mockito.Mockito.when(mail.ready()).thenReturn(true);
         keysRefused = false;
     }
 
@@ -719,5 +720,98 @@ class StoreFlowTest {
         Browser admin = new Browser().login("boss@example.com");
         assertThat(admin.post("/api/admin/vehicles", VEHICLE.replace("MOTORCYCLE", "SUV")).status()).isEqualTo(400);
         assertThat(admin.post("/api/admin/vehicles", VEHICLE).body().path("tagline").asString()).isEqualTo("Easy to ride");
+    }
+
+    // ---- Settings of the dashboard
+
+    Browser admin() {
+        Browser admin = new Browser().login("boss@example.com");
+        assertThat(admin.get("/api/me").body().path("admin").asBoolean()).isTrue();
+        return admin;
+    }
+
+    Reply loginWays(Browser b, String choice) {
+        return b.call("PUT", "/api/admin/settings/login-ways", "{\"loginWays\":\"" + choice + "\"}");
+    }
+
+    @Test
+    void adminChoosesWhetherPeopleLogInByEmailOrMobile() {
+        Browser admin = admin();
+        // The admin has no mobile number yet, and would be locked out.
+        assertThat(loginWays(admin, "MOBILE").body().path("detail").asString()).contains("Add your mobile number");
+        assertThat(loginWays(admin, "EMAIL").body().path("loginWays").asString()).isEqualTo("EMAIL");
+
+        Browser visitor = new Browser();
+        assertThat(visitor.get("/api/config").body().path("loginWays").toString()).contains("\"mobile\":false", "\"email\":true");
+        Reply refused = visitor.post("/api/auth/code", "{\"contact\":\"9876543210\"}");
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.body().path("detail").asString()).isEqualTo("Please log in with your email.");
+        assertThat(visitor.post("/api/auth/password", credentials("9876543210", "any password")).status()).isEqualTo(400);
+
+        // Someone who is logged in can still add a mobile number, and then the admin may choose it.
+        assertThat(admin.post("/api/auth/code", "{\"contact\":\"9876543210\"}").status()).isEqualTo(200);
+        assertThat(admin.call("PUT", "/api/account/contact",
+                "{\"contact\":\"9876543210\",\"code\":\"" + textedCode("+919876543210") + "\"}").status()).isEqualTo(200);
+        assertThat(loginWays(admin, "MOBILE").status()).isEqualTo(200);
+        assertThat(visitor.post("/api/auth/code", "{\"contact\":\"asha@example.com\"}").body().path("detail").asString())
+                .isEqualTo("Please log in with your mobile number.");
+        assertThat(loginWays(admin, "BOTH").status()).isEqualTo(200);
+        assertThat(visitor.post("/api/auth/code", "{\"contact\":\"asha@example.com\"}").status()).isEqualTo(200);
+    }
+
+    @Test
+    void onlyAnAdminChangesSettings() {
+        Browser customer = new Browser().login("asha@example.com");
+        assertThat(loginWays(customer, "EMAIL").status()).isEqualTo(403);
+        assertThat(customer.get("/api/admin/settings/email").status()).isEqualTo(403);
+        assertThat(customer.call("PUT", "/api/admin/settings/links", "{\"links\":[]}").status()).isEqualTo(403);
+    }
+
+    @Test
+    void adminManagesTheSocialPages() {
+        Browser admin = admin();
+        Reply saved = admin.call("PUT", "/api/admin/settings/links", """
+                {"links":[{"name":"Facebook","url":"www.facebook.com/maitra"},{"name":"YouTube","url":"http://youtube.com/@maitra"}]}""");
+        assertThat(saved.status()).as(saved.text()).isEqualTo(200);
+        var links = new Browser().get("/api/config").body().path("links");
+        assertThat(links.size()).isEqualTo(2);
+        assertThat(links.path(0).path("url").asString()).isEqualTo("https://www.facebook.com/maitra");
+        assertThat(links.path(1).path("url").asString()).isEqualTo("https://youtube.com/@maitra");
+        for (String bad : List.of("javascript:alert(1)", "maitra", "https://", "")) {
+            assertThat(admin.call("PUT", "/api/admin/settings/links",
+                    "{\"links\":[{\"name\":\"X\",\"url\":\"" + bad + "\"}]}").status()).as(bad).isEqualTo(400);
+        }
+        assertThat(new Browser().get("/api/config").body().path("links").size()).isEqualTo(2);
+    }
+
+    // ---- Collecting at the store, and first logins
+
+    @Test
+    void aCustomerWhoCollectsAtTheStoreGivesNoAddress() {
+        Browser b = new Browser().login("asha@example.com");
+        assertThat(b.call("PUT", "/api/cart/" + vehicle("SUV", 1), "").status()).isEqualTo(200);
+        Reply noAddress = b.post("/api/bookings", "{\"name\":\"Asha\",\"phone\":\"9876543210\"}");
+        assertThat(noAddress.status()).isEqualTo(400);
+        assertThat(noAddress.body().path("detail").asString()).contains("Enter your address.", "Enter your PIN code.");
+
+        Reply r = b.post("/api/bookings", "{\"name\":\"Asha\",\"phone\":\"91 98765 43210\",\"atStore\":true,\"address\":\"ignored\"}");
+        assertThat(r.status()).as(r.text()).isEqualTo(200);
+        assertThat(r.body().path("atStore").asBoolean()).isTrue();
+        assertThat(r.body().path("address").isNull()).isTrue();
+        assertThat(r.body().path("phone").asString()).isEqualTo("9876543210");
+        String number = r.body().path("number").asString();
+        b.finishPayment(number, b.startPayment(number), "pay_store");
+        verify(mail).send(eq("asha@example.com"), contains("is confirmed"), contains("collect it at the store"));
+        verify(mail).send(eq("boss@example.com"), contains("New booking"), contains("Collects at the store"));
+        Browser admin = admin();
+        assertThat(admin.get("/api/admin/bookings").text()).contains("\"atStore\":true");
+        assertThat(admin.get("/api/admin/bookings.csv").text()).contains("\"At store\"", "\"Yes\"");
+    }
+
+    @Test
+    void onlyTheFirstLoginMakesANewcomer() {
+        assertThat(new Browser().login("asha@example.com").get("/api/me").body().path("newcomer").asBoolean()).isTrue();
+        db.sql("update login_codes set created_at = created_at - interval '2 minutes'").update();
+        assertThat(new Browser().login("asha@example.com").get("/api/me").body().path("newcomer").asBoolean()).isFalse();
     }
 }

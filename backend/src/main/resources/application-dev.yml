@@ -1,6 +1,9 @@
 # dev: for changing the code on your own computer. No accounts or keys are needed.
 # Never run this profile where other people can reach it, because anyone can log in with the fixed code.
-server.servlet.session.cookie.secure: false
+server.servlet.session.cookie:
+  # Its own name, because browsers share cookies between every port of localhost.
+  name: maitra_session_dev
+  secure: false
 app:
   secret: local-development-only-secret-0123456789
   admin-emails: ${ADMIN_EMAILS:admin@example.com}

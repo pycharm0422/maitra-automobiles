@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api, get, message, type Booking, type Checkout } from "../api";
 import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
-import { date, rupees } from "../format";
+import { date, localPhone, rupees } from "../format";
 import { openPaymentWindow, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
@@ -31,7 +31,7 @@ export function Bookings() {
 
 export function BookingPage() {
   const { number = "" } = useParams();
-  const { me, refresh } = useStore();
+  const { me, config, refresh } = useStore();
   const { data: b, error, setData } = useLoad(() => get<Booking>(`/bookings/${number}`), number);
   const [outcome, setOutcome] = useState<Outcome>();
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export function BookingPage() {
         {b.paidAt && outcome?.paid && <div className="result result-good" role="status">
           <Tick />
           <div><h1>Booking confirmed</h1>
-          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {b.phone} about the balance and delivery.</p></div>
+          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {localPhone(b.phone)} about the balance and {b.atStore ? "when to collect it" : "delivery"}.</p></div>
         </div>}
         {unpaid && outcome && !outcome.paid && <div className="result result-bad" role="alert">
           <h1>Payment not completed</h1><p>{outcome.reason}</p>
@@ -84,7 +84,7 @@ export function BookingPage() {
           {b.items.map((i) => <li key={i.vehicleId}><div><strong>{i.vehicleName}</strong><p className="muted">Full price {rupees(i.price)}</p></div><strong>{rupees(i.deposit)}</strong></li>)}
         </ul>
         <h2>Your details</h2>
-        <p>{b.customerName}, {b.phone}<br />{b.address}<br />{b.city}, {b.state} {b.pincode}</p>
+        <p>{b.customerName}, {localPhone(b.phone)}<br />{b.atStore ? <>Collecting at the store{config?.business.address && <><br />{config.business.address}</>}</> : <>{b.address}<br />{b.city}, {b.state} {b.pincode}</>}</p>
       </div>
       <Summary items={b.items} paid={!unpaid}>
         {unpaid ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} deposit`}</button>

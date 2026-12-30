@@ -11,16 +11,24 @@ export interface Vehicle {
 export interface Item { vehicleId: number; vehicleName: string; price: number; deposit: number }
 export interface Booking {
   number: string; status: BookingStatus; items: Item[]; priceTotal: number; depositTotal: number;
-  customerName: string; phone: string; address: string; city: string; state: string; pincode: string;
+  customerName: string; phone: string;
+  /** The customer collects the vehicle, so there is no address. */
+  atStore: boolean; address: string | null; city: string | null; state: string | null; pincode: string | null;
   createdAt: string; paidAt: string | null; holdExpiresAt: string | null;
 }
 export interface Checkout { mode: "razorpay" | "demo"; keyId: string; orderId: string; amount: number; bookingNumber: string }
+/** A page of the business on another site, such as Facebook. */
+export interface SocialLink { name: string; url: string }
 export interface Config {
   business: { name: string; phone: string; email: string; address: string };
-  googleLogin: boolean; testStore: boolean; mobileCodes: boolean;
+  googleLogin: boolean; testStore: boolean;
+  /** Text messages can be sent. */
+  mobileCodes: boolean;
+  loginWays: { email: boolean; mobile: boolean };
+  links: SocialLink[];
 }
-/** The email or the phone can be null, but never both. */
-export interface Me { email: string | null; phone: string | null; name: string; admin: boolean; hasPassword: boolean }
+/** The email or the phone can be null, but never both. A newcomer has never logged in before. */
+export interface Me { email: string | null; phone: string | null; name: string; admin: boolean; hasPassword: boolean; newcomer: boolean }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }

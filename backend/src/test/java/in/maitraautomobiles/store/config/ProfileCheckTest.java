@@ -1,8 +1,11 @@
 package in.maitraautomobiles.store.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
+import in.maitraautomobiles.store.auth.LoginWays;
 import in.maitraautomobiles.store.common.AppProperties;
+import in.maitraautomobiles.store.social.SocialLinks;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -24,7 +27,9 @@ class ProfileCheckTest {
 
     private ApplicationContextRunner run(String profile, String key) {
         return new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
-                .withUserConfiguration(Settings.class).withPropertyValues("spring.profiles.active=" + profile,
+                .withUserConfiguration(Settings.class)
+                .withBean(LoginWays.class, () -> mock(LoginWays.class)).withBean(SocialLinks.class, () -> mock(SocialLinks.class))
+                .withPropertyValues("spring.profiles.active=" + profile,
                         "app.secret=0123456789012345678901234567890123456789", "app.payments.key-id=" + key);
     }
 

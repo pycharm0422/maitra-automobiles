@@ -63,7 +63,8 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
         }
     }
 
-    public record Mail(String mode, String resendKey, String from) {}
+    /** The Gmail address and app password are optional. An admin can also enter them in the dashboard. */
+    public record Mail(String mode, String resendKey, String from, String gmailAddress, String gmailAppPassword, String gmailServer) {}
 
     public record Sms(String mode) {
         public boolean enabled() {

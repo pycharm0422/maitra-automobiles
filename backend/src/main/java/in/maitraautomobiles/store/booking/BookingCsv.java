@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @Component
 class BookingCsv {
     private static final List<Object> HEADER = List.of("Booking", "Status", "Created", "Paid", "Customer", "Email",
-            "Phone", "Address", "City", "State", "PIN", "Vehicles", "Price", "Deposit", "Balance");
+            "Phone", "At store", "Address", "City", "State", "PIN", "Vehicles", "Price", "Deposit", "Balance");
 
     private final BookingService bookings;
 
@@ -29,7 +29,7 @@ class BookingCsv {
     private List<Object> row(Booking b) {
         String vehicles = bookings.itemsOf(b).stream().map(BookingItem::vehicleName).collect(Collectors.joining("; "));
         return List.of(b.number(), b.status(), date(b.createdAt()), date(b.paidAt()), b.customerName(), text(b.email()),
-                b.phone(), b.address(), b.city(), b.state(), b.pincode(), vehicles, b.priceTotal(), b.depositTotal(),
+                b.phone(), b.atStore() ? "Yes" : "No", text(b.address()), text(b.city()), text(b.state()), text(b.pincode()), vehicles, b.priceTotal(), b.depositTotal(),
                 b.balance());
     }
 

@@ -22,7 +22,7 @@ class AdminBookingController {
     record NewStatus(@NotNull(message = "Choose a status.") BookingStatus status) {}
 
     record AdminView(String number, BookingStatus status, String customerName, String email, String phone,
-                     String address, String city, String state, String pincode, List<BookingItem> items, long priceTotal,
+                     boolean atStore, String address, String city, String state, String pincode, List<BookingItem> items, long priceTotal,
                      long depositTotal, String attention, OffsetDateTime createdAt, OffsetDateTime paidAt) {}
 
     private final BookingService bookings;
@@ -57,7 +57,7 @@ class AdminBookingController {
     }
 
     private AdminView view(Booking b) {
-        return new AdminView(b.number(), b.status(), b.customerName(), b.email(), b.phone(), b.address(), b.city(),
+        return new AdminView(b.number(), b.status(), b.customerName(), b.email(), b.phone(), b.atStore(), b.address(), b.city(),
                 b.state(), b.pincode(), bookings.itemsOf(b), b.priceTotal(), b.depositTotal(), b.attention(),
                 b.createdAt(), b.paidAt());
     }

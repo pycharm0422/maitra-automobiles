@@ -16,18 +16,20 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler {
     private final ContactReader contacts;
     private final AccountService accounts;
     private final SessionOpener sessions;
+    private final LoginWays ways;
 
-    GoogleLoginHandler(ContactReader contacts, AccountService accounts, SessionOpener sessions) {
+    GoogleLoginHandler(ContactReader contacts, AccountService accounts, SessionOpener sessions, LoginWays ways) {
         this.contacts = contacts;
         this.accounts = accounts;
         this.sessions = sessions;
+        this.ways = ways;
     }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         OidcUser person = (OidcUser) authentication.getPrincipal();
-        if (!Boolean.TRUE.equals(person.getEmailVerified())) {
+        if (!ways.email() || !Boolean.TRUE.equals(person.getEmailVerified())) {
             request.getSession().invalidate();
             response.sendRedirect(FAILED);
             return;
