@@ -63,21 +63,37 @@ docker compose -f docker-compose.dev.yml exec server mvn test
 Every change to `main` is tested on GitHub and, if the tests pass, published as
 `ghcr.io/pycharm0422/maitra-automobiles:latest` for both processor types.
 
-## The three profiles
+## The four profiles
 
 A Spring profile decides how the server behaves. Each has a file in `backend/src/main/resources/`.
 
-| | dev | test | prod |
-| --- | --- | --- | --- |
-| For | Changing the code on your computer | Trying the store before launch, and the automated tests | The live store |
-| Login code | Always `123456` | Random | Random |
-| Email and SMS | Printed in the server log | Printed in the log, or real email with `MAIL_MODE=resend` | Real email. SMS is off until an SMS company is connected |
-| Admin number at first | `111111111` | `111111111` | `ADMIN_PHONE` |
-| Payments | Pretend | Pretend, or `PAYMENTS_MODE=razorpay` with test keys | Razorpay |
-| Sample vehicles | Yes | Yes | No |
+| | dev | test | qa | prod |
+| --- | --- | --- | --- | --- |
+| For | Changing the code on your computer | The automated tests | People testing the store before launch | The live store |
+| Login code | Always `123456` | Random | Random | Random |
+| Email and SMS | Printed in the server log | Printed in the log | Printed in the log, or real email with `MAIL_MODE=resend` | Real email. SMS is off until an SMS company is connected |
+| Admin number at first | `111111111` | `111111111` | `ADMIN_PHONE`, or else `111111111` | `ADMIN_PHONE` |
+| Payments | Pretend | Pretend | Pretend, or `PAYMENTS_MODE=razorpay` with test keys | Razorpay |
+| Sample vehicles | Yes | Yes | Yes | No |
+| Yellow "Test store" line | Yes | Yes | Yes | No |
 
-Docker uses dev. To use test, put `SPRING_PROFILES_ACTIVE=test` in `.env`, then find login codes with
-`docker compose logs store`. If no profile is chosen, the server uses prod.
+Docker uses dev. If no profile is chosen, the server uses prod. The server refuses to start with two profiles at once, or
+with live Razorpay keys outside prod.
+
+### To run qa
+
+1. Put these two lines in a file named `.env`, with your own random text of at least 32 characters:
+
+   ```
+   SPRING_PROFILES_ACTIVE=qa
+   APP_SECRET=replace-this-with-your-own-long-random-text
+   ```
+2. Start it with its own database, so that it does not mix with your dev data:
+   `docker compose -p maitra-qa up --build`
+3. Open http://localhost:8080. Find each login code with `docker compose -p maitra-qa logs store`.
+
+To go back to dev, remove the first line. To let testers open qa from anywhere, host the same image a second time with
+these settings and a separate database. Never point qa and prod at the same database.
 
 The fixed code works only in dev, even if someone sets it elsewhere. This repository is public, so never put a store in
 the dev profile where other people can open it.
@@ -89,7 +105,7 @@ the dev profile where other people can open it.
 - An email or number is saved only after its code is right. My account lets people add the other one.
 - The admin is whoever has the admin mobile number, or an email in `ADMIN_EMAILS`. An admin changes the number in the
   dashboard, under Settings, with a code sent to the new number. After that, `ADMIN_PHONE` is no longer used.
-- The made-up number `111111111` can log in only because it is the starting number in the dev and test profiles. Ten 1s
+- The made-up number `111111111` can log in only because it is the starting number in the dev, test and qa profiles. Ten 1s
   work too.
 - To connect an SMS company, implement `SmsSender` in the `sms` package and turn it on in `application-prod.yml`.
 

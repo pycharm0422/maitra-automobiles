@@ -1,0 +1,18 @@
+# qa: for people who test the store before launch, usually on a server that they can all open. It behaves like prod, with
+# random login codes, but it has sample vehicles and takes no real money. It needs its own database and APP_SECRET.
+# Secure cookies are used whenever the address starts with https.
+server.servlet.session.cookie.secure: ${COOKIE_SECURE:}
+app:
+  secret: ${APP_SECRET:}
+  admin-emails: ${ADMIN_EMAILS:admin@example.com}
+  # A made-up number. It can log in only because it is written here.
+  admin-phone: "${ADMIN_PHONE:111111111}"
+  # Ten 1s mean the same admin as nine.
+  admin-phone-alias: "1111111111"
+  seed-samples: ${SEED_SAMPLES:true}
+  enquiries-per-hour: 100
+  # demo = the pretend payment screen. razorpay = Razorpay with test keys. Live keys are refused.
+  payments.mode: ${PAYMENTS_MODE:demo}
+  # log = codes and emails are in the server log. resend = real email.
+  mail.mode: ${MAIL_MODE:log}
+  sms.mode: ${SMS_MODE:log}

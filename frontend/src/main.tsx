@@ -39,7 +39,7 @@ function Layout() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {config?.demoPayments && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
+      {config?.testStore && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
       <News />
       <Header />
       {silent && <p className="silent-strip" role="status">The store is not answering yet. We will keep trying.</p>}

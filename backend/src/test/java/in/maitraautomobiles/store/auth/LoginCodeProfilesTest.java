@@ -30,8 +30,8 @@ class LoginCodeProfilesTest {
     }
 
     @Test
-    void testProdAndNoProfileUseRandomCodesEvenWhenAFixedOneIsSet() {
-        for (String profile : new String[] {"test", "prod", "", "dev,prod"}) {
+    void testQaProdAndNoProfileUseRandomCodesEvenWhenAFixedOneIsSet() {
+        for (String profile : new String[] {"test", "qa", "prod", "", "dev,prod", "dev,qa"}) {
             app.withPropertyValues("spring.profiles.active=" + profile, "app.login.fixed-code=123456",
                     "app.secret=0123456789012345678901234567890123456789").run(c -> {
                 CodeGenerator codes = c.getBean(CodeGenerator.class);
@@ -39,6 +39,17 @@ class LoginCodeProfilesTest {
                 assertThat(java.util.stream.Stream.generate(codes::next).limit(20).distinct().count()).isGreaterThan(10);
             });
         }
+    }
+
+    @Test
+    void qaHasSamplesAndPretendPaymentsAndNeedsItsOwnSecret() {
+        app.withPropertyValues("spring.profiles.active=qa").run(c -> assertThat(c).hasFailed());
+        app.withPropertyValues("spring.profiles.active=qa", "app.secret=0123456789012345678901234567890123456789").run(c -> {
+            AppProperties p = c.getBean(AppProperties.class);
+            assertThat(p.payments().demo()).isTrue();
+            assertThat(p.mail().mode()).isEqualTo("log");
+            assertThat(p.seedSamples()).isTrue();
+        });
     }
 
     @Test

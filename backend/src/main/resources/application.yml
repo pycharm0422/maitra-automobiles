@@ -1,5 +1,5 @@
-# Settings shared by every profile. The three profiles are in application-dev.yml, application-test.yml and
-# application-prod.yml. Anything unsafe is off here, and only the dev or test file can turn it on.
+# Settings shared by every profile. The four profiles are in application-dev.yml, application-test.yml,
+# application-qa.yml and application-prod.yml. Anything unsafe is off here, and only the dev or test file can turn it on.
 spring:
   application.name: maitra-store
   # Used when nobody chooses a profile, so a forgotten setting can never open the test features.

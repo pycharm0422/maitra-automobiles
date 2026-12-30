@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Profile;
 @Configuration
 class LoginCodeConfig {
     @Bean
-    @Profile("dev & !test & !prod")
+    @Profile("dev & !test & !qa & !prod")
     CodeGenerator fixedCodes(AppProperties props) {
         String code = props.login().fixedCode();
         if (!code.matches("\\d{6}")) {
@@ -32,7 +32,7 @@ class LoginCodeConfig {
     }
 
     @Bean
-    @Profile("!dev | test | prod")
+    @Profile("!dev | test | qa | prod")
     CodeGenerator randomCodes() {
         SecureRandom random = new SecureRandom();
         return new CodeGenerator() {

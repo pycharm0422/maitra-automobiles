@@ -1,4 +1,4 @@
-# test: for trying the store the way customers will, before launch. The automated tests use it too.
+# test: for the automated tests, and for trying random login codes on your own computer. Testers use qa.
 # Login codes are random, as in prod. Without a Resend key, find them in the server log.
 server.servlet.session.cookie.secure: ${COOKIE_SECURE:false}
 app:

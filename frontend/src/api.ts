@@ -17,7 +17,7 @@ export interface Booking {
 export interface Checkout { mode: "razorpay" | "demo"; keyId: string; orderId: string; amount: number; bookingNumber: string }
 export interface Config {
   business: { name: string; phone: string; email: string; address: string };
-  googleLogin: boolean; demoPayments: boolean; mobileCodes: boolean;
+  googleLogin: boolean; testStore: boolean; mobileCodes: boolean;
 }
 /** The email or the phone can be null, but never both. */
 export interface Me { email: string | null; phone: string | null; name: string; admin: boolean; hasPassword: boolean }

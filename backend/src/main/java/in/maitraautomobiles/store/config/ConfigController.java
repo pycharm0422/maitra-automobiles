@@ -2,6 +2,7 @@ package in.maitraautomobiles.store.config;
 
 import in.maitraautomobiles.store.common.AppProperties;
 import java.util.Map;
+import org.springframework.core.env.Environment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,9 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 class ConfigController {
     private final AppProperties props;
+    private final boolean testStore;
 
-    ConfigController(AppProperties props) {
+    ConfigController(AppProperties props, Environment environment) {
         this.props = props;
+        this.testStore = environment.matchesProfiles("dev | test | qa");
     }
 
     @GetMapping("/health")
@@ -24,6 +27,6 @@ class ConfigController {
     @GetMapping("/config")
     Map<String, Object> config() {
         return Map.of("business", props.business(), "googleLogin", props.google().enabled(),
-                "demoPayments", props.payments().demo(), "mobileCodes", props.sms().enabled());
+                "testStore", testStore, "mobileCodes", props.sms().enabled());
     }
 }
