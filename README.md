@@ -22,7 +22,7 @@ In a terminal, in this folder:
 docker compose up --build
 ```
 
-Open http://localhost:8080. It has 6 Ola scooters and 4 Ola bikes as samples, with Ola's photos, and a pretend payment screen, and no accounts are needed.
+Open http://localhost:8080. It has 6 Ola scooters and 4 Ola bikes as samples, with Ola's photos, and a pretend payment screen. No accounts are needed.
 Nothing is really emailed or texted, and every login code is `123456`.
 
 To open the dashboard, log in with the admin mobile number `111111111` and the code `123456`. Then choose Admin.

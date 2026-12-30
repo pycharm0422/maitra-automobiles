@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, get, message, type Config, type Me, type Vehicle } from "./api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api, get, message, untilAnswered, type Config, type Me, type Vehicle } from "./api";
 
 interface Store {
   config: Config | null;
@@ -16,6 +16,11 @@ interface Store {
   /** Opens the login window. Afterwards the visitor goes to "next", with the vehicle they chose in the cart. */
   askLogin: (next: string, vehicleId?: number) => void;
   closeLogin: () => void;
+  /** The server does not answer at the moment. We keep asking. */
+  silent: boolean;
+  /** A short message on top of the page. It goes away by itself. */
+  news: string;
+  announce: (text: string) => void;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -38,12 +43,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const closeLogin = useCallback(() => setAskingLogin(false), []);
 
+  const [silent, setSilent] = useState(false);
+  const [news, announce] = useState("");
+
+  const loading = useRef(false);
   const loadVehicles = useCallback(() => {
+    if (loading.current) return;
+    loading.current = true;
     setVehiclesError("");
-    get<Vehicle[]>("/vehicles").then(setVehicles, (e) => setVehiclesError(message(e)));
+    untilAnswered(() => get<Vehicle[]>("/vehicles"), setSilent)
+      .then(setVehicles, (e) => setVehiclesError(message(e))).finally(() => { loading.current = false; });
   }, []);
   const refresh = useCallback(async () => {
-    const user = await get<Me | null>("/me").catch(() => null);
+    const user = await untilAnswered(() => get<Me | null>("/me"), setSilent).catch(() => null);
     setCart(user ? await get<Vehicle[]>("/cart").catch(() => []) : []);
     setMe(user);
   }, []);
@@ -54,12 +66,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    get<Config>("/config").then(setConfig, () => {});
+    untilAnswered(() => get<Config>("/config"), setSilent).then(setConfig, () => {});
     refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, refresh, logout }),
-    [config, me, cart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, refresh, logout]);
+  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, announce, refresh, logout }),
+    [config, me, cart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, silent, news, refresh, logout]);
   return <Context value={value}>{children}</Context>;
 }
 

@@ -30,6 +30,9 @@ function csrfToken() {
   return document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="))?.slice("XSRF-TOKEN=".length);
 }
 
+/** A page that waits longer than this for the server is told that it did not answer. */
+const PATIENCE = 20_000;
+
 export async function api<T = void>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (method !== "GET") {
@@ -41,7 +44,10 @@ export async function api<T = void>(method: "GET" | "POST" | "PUT" | "DELETE", p
   if (body !== undefined && !isFile) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : isFile ? body : JSON.stringify(body) });
+    res = await fetch(`/api${path}`, {
+      method, headers, body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
+      signal: method === "GET" ? AbortSignal.timeout(PATIENCE) : undefined,
+    });
   } catch {
     throw new ApiError(0, "We could not reach the store. Check your connection and try again.");
   }
@@ -51,6 +57,21 @@ export async function api<T = void>(method: "GET" | "POST" | "PUT" | "DELETE", p
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : null) as T;
+}
+
+/** Asks again and again until the server answers, because it may still be starting. A clear "no" is passed on. */
+export async function untilAnswered<T>(ask: () => Promise<T>, silent: (yes: boolean) => void): Promise<T> {
+  for (let wait = 1000; ; wait = Math.min(wait * 1.5, 5000)) {
+    try {
+      const answer = await ask();
+      silent(false);
+      return answer;
+    } catch (e) {
+      if (e instanceof ApiError && e.status > 0 && e.status < 500) throw e;
+      silent(true);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
 }
 
 export const get = <T,>(path: string) => api<T>("GET", path);

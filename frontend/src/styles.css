@@ -18,6 +18,8 @@ button { color: inherit; font: inherit; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem 1rem; z-index: 9; }
 
 .demo-strip { margin: 0; padding: .35rem 1rem; text-align: center; background: var(--yellow); color: var(--ink); font-size: .875rem; }
+.silent-strip { margin: 0; padding: .5rem 1rem; text-align: center; background: #fbe3e0; color: #7d1e15; }
+.news { position: fixed; inset: 0 0 auto; z-index: 20; margin: 0; padding: .95rem 1.25rem; background: var(--green); color: #fff; text-align: center; font-weight: 500; box-shadow: 0 6px 20px rgb(23 24 28 / .2); overflow-wrap: anywhere; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0 3.5rem; min-height: 72px; padding: 0 max(1.25rem, calc((100vw - 1160px) / 2)); background: var(--ink); color: #fff; font-size: .95rem; }
 .logo { flex: none; color: #fff; } .logo-art { height: 2.7rem; width: auto; } footer .logo-art { height: 3.4rem; margin-bottom: 1rem; color: #fff; }
 .top nav { flex: 1; display: flex; justify-content: space-between; gap: 1rem 2rem; } .top nav > div { display: flex; align-items: center; gap: 0 1.9rem; }

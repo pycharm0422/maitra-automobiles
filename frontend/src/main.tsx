@@ -9,6 +9,7 @@ import { Waiting, useTitle } from "./components";
 import { Header } from "./Header";
 import { Logo } from "./Logo";
 import { useRipples, useSmoothScroll } from "./motion";
+import { News } from "./News";
 import { Pages } from "./Pages";
 import { InterestPopup } from "./InterestPopup";
 import { Home } from "./pages/Home";
@@ -27,7 +28,7 @@ const Admin = lazy(() => import("./admin/Admin"));
 const LISTS = ["/", "/scooters", "/bikes"];
 
 function Layout() {
-  const { config, loadVehicles } = useStore();
+  const { config, loadVehicles, silent } = useStore();
   const { pathname } = useLocation();
   // Prices and stock are read again each time someone returns to a list.
   const list = LISTS.includes(pathname) ? pathname : "";
@@ -39,7 +40,9 @@ function Layout() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       {config?.demoPayments && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
+      <News />
       <Header />
+      {silent && <p className="silent-strip" role="status">The store is not answering yet. We will keep trying.</p>}
       <main id="main" className={pathname === "/" ? "full" : ""}><Outlet /></main>
       <InterestPopup />
       <LoginDialog />

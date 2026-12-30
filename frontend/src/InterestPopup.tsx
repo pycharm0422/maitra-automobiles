@@ -46,38 +46,37 @@ export function InterestPopup() {
 }
 
 function InterestForm({ close }: { close: () => void }) {
-  const { me, vehicles } = useStore();
+  const { me, vehicles, announce } = useStore();
   const { busy, problem, run } = useWork();
-  const [sent, setSent] = useState(false);
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     run(async () => {
       await api("POST", "/enquiries/interest", { ...f, vehicleId: Number(f.vehicleId) || null });
-      setSent(true);
+      close();
+      announce(`Thank you, ${f.name.trim()}! We have your details and will call you soon to help you choose.`);
     });
   };
   return (
     <Modal label="Get a call from us" className="interest" close={close}>
       <div className="interest-art"><img src={scooter} alt="" /></div>
-      {sent ? <div className="interest-form" role="status"><h2>Thank you</h2><p>We have your details and will call you soon.</p><button className="button wide" onClick={close}>Keep looking</button></div>
-        : <form className="interest-form" onSubmit={send}>
-          <h2>Still deciding?</h2>
-          <p>Share your details and we will call to help you choose.</p>
-          <input name="name" aria-label="Name" placeholder="Name" autoComplete="name" defaultValue={me?.name} maxLength={120} required />
-          <div className="flagged"><Flag /><input name="phone" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" defaultValue={callable(me?.phone)} required /></div>
-          <input name="pincode" aria-label="PIN code" placeholder="PIN code" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required />
-          <select name="vehicleId" aria-label="Product interested in" defaultValue="" required>
-            <option value="" disabled>Product interested in</option>
-            {(Object.keys(KINDS) as Category[]).map((c) => <optgroup key={c} label={KINDS[c].plural}>
-              {vehicles?.filter((v) => v.category === c).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </optgroup>)}
-            <option value="0">Not decided yet</option>
-          </select>
-          <Problem>{problem}</Problem>
-          <button className="button wide" disabled={busy}>I am interested</button>
-          <p className="small">By sending this you agree to a call from us and to our <Link to="/pages/terms" onClick={close}>terms</Link>.</p>
-        </form>}
+      <form className="interest-form" onSubmit={send}>
+        <h2>Still deciding?</h2>
+        <p>Share your details and we will call to help you choose.</p>
+        <input name="name" aria-label="Name" placeholder="Name" autoComplete="name" defaultValue={me?.name} maxLength={120} required />
+        <div className="flagged"><Flag /><input name="phone" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" defaultValue={callable(me?.phone)} required /></div>
+        <input name="pincode" aria-label="PIN code" placeholder="PIN code" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" title="6 digits" maxLength={6} required />
+        <select name="vehicleId" aria-label="Product interested in" defaultValue="" required>
+          <option value="" disabled>Product interested in</option>
+          {(Object.keys(KINDS) as Category[]).map((c) => <optgroup key={c} label={KINDS[c].plural}>
+            {vehicles?.filter((v) => v.category === c).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </optgroup>)}
+          <option value="0">Not decided yet</option>
+        </select>
+        <Problem>{problem}</Problem>
+        <button className="button wide" disabled={busy}>I am interested</button>
+        <p className="small">By sending this you agree to a call from us and to our <Link to="/pages/terms" onClick={close}>terms</Link>.</p>
+      </form>
     </Modal>
   );
 }
