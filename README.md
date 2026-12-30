@@ -73,7 +73,7 @@ A Spring profile decides how the server behaves. Each has a file in `backend/src
 | Login code | Always `123456` | Random | Random | Random |
 | Email and SMS | Printed in the server log | Printed in the log | Printed in the log, or real email with `MAIL_MODE=resend` | Real email. SMS is off until an SMS company is connected |
 | Admin number at first | `111111111` | `111111111` | `ADMIN_PHONE`, or else `111111111` | `ADMIN_PHONE` |
-| Payments | Pretend | Pretend | Pretend, or `PAYMENTS_MODE=razorpay` with test keys | Razorpay |
+| Payments | Pretend, or Razorpay test keys | Pretend, or Razorpay test keys | Pretend, or Razorpay test keys | Razorpay |
 | Sample vehicles | Yes | Yes | Yes | No |
 | Yellow "Test store" line | Yes | Yes | Yes | No |
 
@@ -96,6 +96,19 @@ In test and qa the login code is random. After asking for one, read it with this
 ```
 docker compose -f docker-compose.test.yml logs store | grep "login code"
 ```
+
+### To see Razorpay's own payment window
+
+Without keys the store shows a pretend payment screen. To use Razorpay in its test mode, where no real money moves, make test
+keys in Razorpay's dashboard and put these lines in a file named `.env`:
+
+```
+PAYMENTS_MODE=razorpay
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+```
+
+Then stop the store and start it again with the same command. The file works for dev, test and qa, and Git ignores it.
 
 To let testers open qa from anywhere, host the same image a second time with `SPRING_PROFILES_ACTIVE=qa`, its own
 `APP_SECRET` and a separate database. Never point qa and prod at the same database. prod has no file here, because it runs
