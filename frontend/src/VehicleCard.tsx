@@ -2,14 +2,16 @@ import { Link } from "react-router";
 import type { Vehicle } from "./api";
 import { Arrow, Problem, VehicleName, VehiclePicture } from "./components";
 import { rupees, summary } from "./format";
+import { useReveal } from "./motion";
 import { useBuy } from "./useBuy";
 
 /** The picture and name open the vehicle's page. "wide" puts the price beside the buttons. */
 export function VehicleCard({ vehicle: v, wide }: { vehicle: Vehicle; wide?: boolean }) {
   const { buy, busy, problem } = useBuy();
+  const card = useReveal<HTMLElement>();
   const page = `/vehicles/${v.id}`;
   return (
-    <article className={`card${wide ? " card-wide" : ""}`}>
+    <article ref={card} className={`card${wide ? " card-wide" : ""}`}>
       <Link to={page} className="card-top">
         <VehiclePicture vehicle={v} />
         <h3><VehicleName vehicle={v} /></h3>

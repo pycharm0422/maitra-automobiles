@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import type { BookingStatus, Vehicle } from "./api";
-import { Drawing, scene } from "./drawings";
+import { Drawing, Wheel, scene } from "./drawings";
 import { STATUSES, fullName } from "./format";
 
 export function useTitle(title: string) {
@@ -33,12 +33,17 @@ export function Problem({ children }: { children: ReactNode }) {
 }
 
 export function Waiting() {
-  return <p className="waiting" role="status">Loading…</p>;
+  return <p className="waiting" role="status"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><Wheel x={20} y={20} r={19} /></svg>Loading…</p>;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
+
+/** A circle and a tick that draw themselves. */
+export const Tick = () => (
+  <svg className="tick" viewBox="0 0 48 48" fill="none" stroke="#1f7a3a" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="21" pathLength="1" /><path d="M15 25l6.5 6.5L34 18" pathLength="1" /></svg>
+);
 
 /** The flag of India, beside mobile numbers. */
 export const Flag = () => (

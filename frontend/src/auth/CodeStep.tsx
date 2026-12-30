@@ -42,7 +42,7 @@ export function CodeStep({ way, send, finish, confirm, children }: {
       {!sent && <Problem>{problem}</Problem>}
       <button className="button wide" disabled={busy || !contact.trim()}>{send}</button>
     </form>
-    {sent && <form onSubmit={check}>
+    {sent && <form className="code-step" onSubmit={check}>
       <p>We sent a 6-digit code to <strong>{contact}</strong>. It works for 10 minutes.</p>
       {sent.testCode && <p className="notice">Development mode: the code is always <strong>{sent.testCode}</strong>, and nothing is really sent.</p>}
       <Field label="6-digit code">

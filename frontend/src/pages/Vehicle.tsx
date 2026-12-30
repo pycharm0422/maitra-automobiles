@@ -4,6 +4,7 @@ import { get, type Vehicle } from "../api";
 import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
 import { EnquiryDialog } from "../EnquiryDialog";
 import { CATEGORIES, KINDS, fullName, kilometres, rupees } from "../format";
+import { useReveal } from "../motion";
 import { useLoad } from "../store";
 import { useBuy } from "../useBuy";
 
@@ -56,10 +57,14 @@ export function VehiclePage() {
           {v.stock > 0 && <p className="stock">{v.stock === 1 ? "Only 1 available" : `${v.stock} available`}</p>}
         </aside>
       </div>
-      <dl className="highlights">{highlights(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <dl className="highlights">{highlights(v).map(([name, value]) => <Highlight key={name} name={name} value={value} />)}</dl>
       {v.description && <p className="description">{v.description}</p>}
       <dl className="specs">{details(v).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       {params.has("enquire") && <EnquiryDialog vehicle={v} close={() => enquire(false)} />}
     </article>
   );
+}
+
+function Highlight({ name, value }: { name: string; value: Fact[1] }) {
+  return <div ref={useReveal<HTMLDivElement>()}><dt>{name}</dt><dd>{value}</dd></div>;
 }

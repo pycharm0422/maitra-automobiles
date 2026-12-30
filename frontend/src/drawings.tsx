@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import type { Vehicle } from "./api";
 import { CATEGORIES } from "./format";
 
@@ -15,14 +15,17 @@ export function scene(colour: string) {
   return /white|silver/.test(c) ? "night" : "plain";
 }
 
-function Wheel({ x, y, r, spokes = 5, knobbly }: { x: number; y: number; r: number; spokes?: number; knobbly?: boolean }) {
+/** "--turns" is how often the wheel turns while the vehicle moves by its own width. See motion.css. */
+export function Wheel({ x, y, r, spokes = 5, knobbly }: { x: number; y: number; r: number; spokes?: number; knobbly?: boolean }) {
   const rim = r * 0.68;
   return (
     <g>
       {knobbly && <circle cx={x} cy={y} r={r} fill="none" stroke="#16171a" strokeWidth="5" strokeDasharray="7 4" />}
       <circle cx={x} cy={y} r={r} fill="#1b1c20" /><circle cx={x} cy={y} r={r * 0.88} fill="none" stroke="#33353b" strokeWidth="2" />
-      <circle cx={x} cy={y} r={rim} fill="#3a3d45" /><circle cx={x} cy={y} r={rim} fill="none" stroke="#868b95" strokeWidth="2.5" />
-      {Array.from({ length: spokes }, (_, i) => <path key={i} d={`M${x} ${y - r * 0.12} V${y - rim}`} stroke="#a5aab4" strokeWidth={r * 0.13} transform={`rotate(${(360 / spokes) * i + 12} ${x} ${y})`} />)}
+      <g className="spin" style={{ "--turns": 440 / (2 * Math.PI * r) } as CSSProperties}>
+        <circle cx={x} cy={y} r={rim} fill="#3a3d45" /><circle cx={x} cy={y} r={rim} fill="none" stroke="#868b95" strokeWidth="2.5" />
+        {Array.from({ length: spokes }, (_, i) => <path key={i} d={`M${x} ${y - r * 0.12} V${y - rim}`} stroke="#a5aab4" strokeWidth={r * 0.13} transform={`rotate(${(360 / spokes) * i + 12} ${x} ${y})`} />)}
+      </g>
       <circle cx={x} cy={y} r={r * 0.3} fill="none" stroke="#c9ccd3" strokeWidth="2" /><circle cx={x} cy={y} r={r * 0.16} fill="#1b1c20" />
     </g>
   );
@@ -126,7 +129,7 @@ export function Drawing({ vehicle: v, decorative }: { vehicle: Drawn; decorative
   const Body = (v.topSpeed ?? 0) >= from ? quick : calm;
   const label = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Drawing of a ${CATEGORIES[v.category].toLowerCase()}. No photo yet.` };
   return (
-    <svg viewBox="30 20 440 290" {...label} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="drawing" viewBox="30 20 440 290" {...label} fill="none" strokeLinecap="round" strokeLinejoin="round">
       <defs>
         <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".42" /><stop offset=".38" stopColor="#fff" stopOpacity="0" />

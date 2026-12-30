@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api, get, message, type Booking, type Checkout } from "../api";
-import { Plate, Problem, Status, Waiting, useTitle } from "../components";
+import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
 import { date, rupees } from "../format";
 import { openPaymentWindow, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
@@ -71,8 +71,9 @@ export function BookingPage() {
     <section className="two">
       <div>
         {b.paidAt && outcome?.paid && <div className="result result-good" role="status">
-          <h1>Booking confirmed</h1>
-          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {b.phone} about the balance and delivery.</p>
+          <Tick />
+          <div><h1>Booking confirmed</h1>
+          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {b.phone} about the balance and delivery.</p></div>
         </div>}
         {unpaid && outcome && !outcome.paid && <div className="result result-bad" role="alert">
           <h1>Payment not completed</h1><p>{outcome.reason}</p>

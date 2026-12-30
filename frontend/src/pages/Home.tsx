@@ -4,6 +4,7 @@ import type { Vehicle } from "../api";
 import { Problem, Waiting, useTitle } from "../components";
 import { Drawing, type Drawn } from "../drawings";
 import { KINDS, rupees } from "../format";
+import { still } from "../motion";
 import { useStore } from "../store";
 import { VehicleCard } from "../VehicleCard";
 
@@ -44,7 +45,7 @@ export function Home() {
 /** One line of cards that slides sideways. */
 function Row({ title, vehicles }: { title: string; vehicles: Vehicle[] }) {
   const track = useRef<HTMLDivElement>(null);
-  const slide = (way: number) => track.current?.scrollBy({ left: way * 380, behavior: "smooth" });
+  const slide = (way: number) => track.current?.scrollBy({ left: way * 380, behavior: still() ? "auto" : "smooth" });
   return (
     <section className="shelf">
       <div className="shelf-head">

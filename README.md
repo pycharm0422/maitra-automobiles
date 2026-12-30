@@ -106,6 +106,9 @@ The server has one package for each part of the store: `vehicle`, `cart`, `booki
 - **Depend on interfaces.** Bookings use `EmailSender`, never Resend, and photos could move out of the database by
   replacing `PhotoStore`.
 
+The movements on the pages are all in `frontend/src/motion.css` and `motion.ts`. To change the speed or remove one, edit it
+there. They are off for people whose phone or computer is set to reduce motion.
+
 ## Settings for the live store
 
 Set these on the host. Never put them in the code.

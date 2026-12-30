@@ -1,11 +1,13 @@
 import "@fontsource-variable/figtree";
 import "./styles.css";
+import "./motion.css";
 import { StrictMode, Suspense, lazy, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { StoreProvider, afterLogin, useStore } from "./store";
 import { Waiting, useTitle } from "./components";
 import { Header } from "./Header";
+import { usePageFade } from "./motion";
 import { InterestPopup } from "./InterestPopup";
 import { Home } from "./pages/Home";
 import { VehiclePage } from "./pages/Vehicle";
@@ -29,13 +31,14 @@ function Layout() {
   const list = LISTS.includes(pathname) ? pathname : "";
   useEffect(loadVehicles, [list, loadVehicles]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const main = usePageFade<HTMLElement>(pathname);
   const business = config?.business;
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       {config?.demoPayments && <p className="demo-strip">Test store. The vehicles are samples and no real money is taken.</p>}
       <Header />
-      <main id="main" className={pathname === "/" ? "full" : ""}><Outlet /></main>
+      <main id="main" ref={main} className={pathname === "/" ? "full" : ""}><Outlet /></main>
       <InterestPopup />
       <LoginDialog />
       <footer>
