@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
-import { Field, Problem } from "../components";
+import { Field, Flag, Problem } from "../components";
 import { useWork } from "../store";
 
 export type Way = "email" | "mobile";
@@ -11,7 +11,7 @@ export const WAYS: Record<Way, { label: string; name: string }> = {
 export function ContactField({ way, value, change }: { way: Way; value: string; change: (v: string) => void }) {
   return <Field label={WAYS[way].label} hint={way === "email" ? "Gmail or any other email" : undefined}>
     {way === "email" ? <input key="email" type="email" autoComplete="email" value={value} onChange={(e) => change(e.target.value)} required />
-      : <input key="mobile" type="tel" autoComplete="tel" placeholder="98765 43210" value={value} onChange={(e) => change(e.target.value)} required />}
+      : <span className="phone"><b><Flag />+91</b><input key="mobile" type="tel" autoComplete="tel-national" placeholder="Enter phone number" value={value} onChange={(e) => change(e.target.value)} required /></span>}
   </Field>;
 }
 
@@ -20,7 +20,7 @@ export function ContactField({ way, value, change }: { way: Way; value: string; 
  * What the right code does is up to the page, through "confirm".
  */
 export function CodeStep({ way, send, finish, confirm, children }: {
-  way: Way; send: string; finish: string; confirm: (contact: string, code: string) => Promise<void>; children?: ReactNode;
+  way: Way; send: ReactNode; finish: string; confirm: (contact: string, code: string) => Promise<void>; children?: ReactNode;
 }) {
   const [contact, setContact] = useState("");
   const [sent, setSent] = useState<{ testCode: string | null }>();
@@ -40,7 +40,7 @@ export function CodeStep({ way, send, finish, confirm, children }: {
       {children}
       <ContactField way={way} value={contact} change={setContact} />
       {!sent && <Problem>{problem}</Problem>}
-      <button className="button wide" disabled={busy}>{send}</button>
+      <button className="button wide" disabled={busy || !contact.trim()}>{send}</button>
     </form>
     {sent && <form onSubmit={check}>
       <p>We sent a 6-digit code to <strong>{contact}</strong>. It works for 10 minutes.</p>

@@ -11,6 +11,11 @@ interface Store {
   vehicles: Vehicle[] | null;
   vehiclesError: string;
   loadVehicles: () => void;
+  /** The login window is open. */
+  askingLogin: boolean;
+  /** Opens the login window. Afterwards the visitor goes to "next", with the vehicle they chose in the cart. */
+  askLogin: (next: string, vehicleId?: number) => void;
+  closeLogin: () => void;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -25,6 +30,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [vehiclesError, setVehiclesError] = useState("");
+
+  const [askingLogin, setAskingLogin] = useState(false);
+  const askLogin = useCallback((next: string, vehicleId?: number) => {
+    afterLogin.set(next, vehicleId);
+    setAskingLogin(true);
+  }, []);
+  const closeLogin = useCallback(() => setAskingLogin(false), []);
 
   const loadVehicles = useCallback(() => {
     setVehiclesError("");
@@ -46,8 +58,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, refresh, logout }),
-    [config, me, cart, vehicles, vehiclesError, loadVehicles, refresh, logout]);
+  const value = useMemo(() => ({ config, me, cart, setCart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, refresh, logout }),
+    [config, me, cart, vehicles, vehiclesError, loadVehicles, askingLogin, askLogin, closeLogin, refresh, logout]);
   return <Context value={value}>{children}</Context>;
 }
 

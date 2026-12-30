@@ -3,6 +3,7 @@ server.servlet.session.cookie.secure: true
 app:
   secret: ${APP_SECRET:}
   admin-emails: ${ADMIN_EMAILS:}
+  admin-phone: "${ADMIN_PHONE:}"
   seed-samples: false
   payments.mode: razorpay
   mail.mode: resend

@@ -11,7 +11,7 @@ import { Home } from "./pages/Home";
 import { VehiclePage } from "./pages/Vehicle";
 import { Catalogue } from "./pages/Catalogue";
 import { Account } from "./pages/Account";
-import { Login, LoginDone, Register, ResetPassword } from "./pages/Login";
+import { Login, LoginDialog, LoginDone, ResetPassword } from "./pages/Login";
 import { Cart } from "./pages/Cart";
 import { CheckoutPage } from "./pages/Checkout";
 import { BookingPage, Bookings } from "./pages/Bookings";
@@ -37,6 +37,7 @@ function Layout() {
       <Header />
       <main id="main" className={pathname === "/" ? "full" : ""}><Outlet /></main>
       <InterestPopup />
+      <LoginDialog />
       <footer>
         <div>
           <strong>{business?.name ?? "Maitra Automobiles"}</strong>
@@ -83,7 +84,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="vehicles/:id" element={<VehiclePage />} />
             <Route path="login" element={<Login />} />
             <Route path="login/done" element={<LoginDone />} />
-            <Route path="register" element={<Register />} />
+            <Route path="register" element={<Navigate to="/login" replace />} />
             <Route path="reset" element={<ResetPassword />} />
             <Route path="account" element={<LoggedIn><Account /></LoggedIn>} />
             <Route path="cart" element={<LoggedIn><Cart /></LoggedIn>} />

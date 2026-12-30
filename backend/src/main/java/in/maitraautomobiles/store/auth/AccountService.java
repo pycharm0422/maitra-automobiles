@@ -2,6 +2,8 @@ package in.maitraautomobiles.store.auth;
 
 import in.maitraautomobiles.store.common.ApiException;
 import in.maitraautomobiles.store.common.AppProperties;
+import in.maitraautomobiles.store.common.Phone;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class AccountService {
     private final UserRepository users;
+    private final AdminPhone adminPhone;
     private final AppProperties props;
 
-    AccountService(UserRepository users, AppProperties props) {
+    AccountService(UserRepository users, AdminPhone adminPhone, AppProperties props) {
         this.users = users;
+        this.adminPhone = adminPhone;
         this.props = props;
     }
 
@@ -25,10 +29,32 @@ class AccountService {
     }
 
     AppUser addContact(long userId, Contact proven) {
+        String oldPhone = users.get(userId).phone();
+        if (proven.kind() == Contact.Kind.MOBILE && oldPhone != null && oldPhone.equals(adminPhone.current())) {
+            throw ApiException.badRequest("This is the admin number. Change it in Admin, under Settings.");
+        }
         if (!users.setContact(userId, proven)) {
             throw ApiException.conflict("Another account already uses " + proven.value() + ". Log in with it instead.");
         }
         return withRole(users.get(userId));
+    }
+
+    /** The admin's account moves to the new number. If that number already has an account, that one becomes the admin. */
+    void changeAdminPhone(Contact proven) {
+        requireMobile(proven);
+        Optional<AppUser> before = users.findByPhone(adminPhone.current());
+        adminPhone.change(proven.value());
+        if (users.findByPhone(proven.value()).isEmpty()) {
+            before.ifPresent(admin -> users.setContact(admin.id(), proven));
+        }
+        before.ifPresent(admin -> withRole(users.get(admin.id())));
+        users.findByPhone(proven.value()).ifPresent(this::withRole);
+    }
+
+    static void requireMobile(Contact contact) {
+        if (contact.kind() != Contact.Kind.MOBILE) {
+            throw ApiException.badRequest(Phone.MESSAGE);
+        }
     }
 
     AppUser rename(long userId, String name) {
@@ -36,9 +62,11 @@ class AccountService {
         return users.get(userId);
     }
 
-    /** Admins are listed in the settings by email. Checking at each login means a removed admin loses access. */
+    /** An admin has the admin mobile number, or an email listed in the settings. */
     private AppUser withRole(AppUser user) {
-        String role = user.email() != null && props.adminEmails().contains(user.email()) ? "ADMIN" : "CUSTOMER";
+        boolean admin = (user.email() != null && props.adminEmails().contains(user.email()))
+                || (user.phone() != null && user.phone().equals(adminPhone.current()));
+        String role = admin ? "ADMIN" : "CUSTOMER";
         if (!role.equals(user.role())) {
             users.setRole(user.id(), role);
         }

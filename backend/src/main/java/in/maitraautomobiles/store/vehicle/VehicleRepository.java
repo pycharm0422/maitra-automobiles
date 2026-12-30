@@ -16,7 +16,7 @@ class VehicleRepository {
 
     private static final RowMapper<Vehicle> MAPPER = (rs, n) -> new Vehicle(
             rs.getLong("id"), rs.getString("name"), rs.getString("brand"), rs.getString("tagline"),
-            rs.getString("category"), rs.getString("fuel"), rs.getString("transmission"), rs.getInt("model_year"), rs.getInt("km_driven"),
+            rs.getString("category"), rs.getInt("model_year"), rs.getInt("km_driven"),
             rs.getString("colour"), rs.getString("description"), rs.getLong("price"), rs.getLong("deposit"),
             rs.getInt("stock"), Arrays.asList((Long[]) rs.getArray("image_ids").getArray()),
             rs.getObject("range_km", Integer.class), rs.getObject("top_speed", Integer.class),
@@ -48,17 +48,17 @@ class VehicleRepository {
 
     long insert(VehicleInput in) {
         return bind(db.sql("""
-                insert into vehicles (name, brand, tagline, category, fuel, transmission, model_year, km_driven, colour,
+                insert into vehicles (name, brand, tagline, category, model_year, km_driven, colour,
                                       description, price, deposit, stock, range_km, top_speed, battery_kwh, charge_hours)
-                values (:name, :brand, :tagline, :category, :fuel, :transmission, :modelYear, :kmDriven, :colour,
+                values (:name, :brand, :tagline, :category, :modelYear, :kmDriven, :colour,
                         :description, :price, :deposit, :stock, :rangeKm, :topSpeed, :batteryKwh, :chargeHours)
                 returning id"""), in).query(Long.class).single();
     }
 
     boolean update(long id, VehicleInput in) {
         return bind(db.sql("""
-                update vehicles set name = :name, brand = :brand, tagline = :tagline, category = :category, fuel = :fuel,
-                  transmission = :transmission, model_year = :modelYear, km_driven = :kmDriven, colour = :colour,
+                update vehicles set name = :name, brand = :brand, tagline = :tagline, category = :category,
+                  model_year = :modelYear, km_driven = :kmDriven, colour = :colour,
                   description = :description, price = :price, deposit = :deposit, stock = :stock,
                   range_km = :rangeKm, top_speed = :topSpeed, battery_kwh = :batteryKwh, charge_hours = :chargeHours,
                   updated_at = now()
@@ -73,8 +73,7 @@ class VehicleRepository {
 
     private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec sql, VehicleInput in) {
         return sql.param("name", in.name().trim()).param("brand", in.brand().trim()).param("tagline", trimmed(in.tagline()))
-                .param("category", in.category())
-                .param("fuel", in.fuel()).param("transmission", in.transmission()).param("modelYear", in.modelYear())
+                .param("category", in.category()).param("modelYear", in.modelYear())
                 .param("kmDriven", in.kmDriven()).param("colour", trimmed(in.colour()))
                 .param("description", trimmed(in.description())).param("price", in.price())
                 .param("deposit", in.deposit()).param("stock", in.stock())

@@ -20,6 +20,14 @@ class UserRepository {
         return db.sql("select " + COLUMNS + " from users where id = ?").param(id).query(AppUser.class).single();
     }
 
+    Optional<AppUser> findByPhone(String phone) {
+        return db.sql("select " + COLUMNS + " from users where phone = ?").param(phone).query(AppUser.class).optional();
+    }
+
+    boolean isAdmin(long id) {
+        return db.sql("select exists (select 1 from users where id = ? and role = 'ADMIN')").param(id).query(Boolean.class).single();
+    }
+
     /** Adds the person, or finds the account that already has this email or number. */
     AppUser save(Contact contact, String name) {
         String column = column(contact);

@@ -13,10 +13,12 @@ import org.springframework.stereotype.Component;
 public class GoogleLoginHandler implements AuthenticationSuccessHandler {
     public static final String FAILED = "/login?error=google";
 
+    private final ContactReader contacts;
     private final AccountService accounts;
     private final SessionOpener sessions;
 
-    GoogleLoginHandler(AccountService accounts, SessionOpener sessions) {
+    GoogleLoginHandler(ContactReader contacts, AccountService accounts, SessionOpener sessions) {
+        this.contacts = contacts;
         this.accounts = accounts;
         this.sessions = sessions;
     }
@@ -30,7 +32,7 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler {
             response.sendRedirect(FAILED);
             return;
         }
-        sessions.open(accounts.signIn(Contact.parse(person.getEmail()), person.getFullName()), request, response);
+        sessions.open(accounts.signIn(contacts.read(person.getEmail()), person.getFullName()), request, response);
         response.sendRedirect("/login/done");
     }
 }

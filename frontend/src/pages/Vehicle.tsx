@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { get, type Vehicle } from "../api";
 import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
 import { EnquiryDialog } from "../EnquiryDialog";
-import { CATEGORIES, FUELS, GEARBOXES, KINDS, fullName, kilometres, rupees } from "../format";
+import { CATEGORIES, KINDS, fullName, kilometres, rupees } from "../format";
 import { useLoad } from "../store";
 import { useBuy } from "../useBuy";
 
@@ -16,7 +16,7 @@ const highlights = (v: Vehicle) => known([
   ["Battery", v.batteryKwh && `${v.batteryKwh} kWh`], ["Full charge", v.chargeHours && `${v.chargeHours} hours`],
 ]);
 const details = (v: Vehicle) => known([
-  ["Type", CATEGORIES[v.category]], ["Fuel", FUELS[v.fuel]], ["Gearbox", v.fuel !== "ELECTRIC" && GEARBOXES[v.transmission]],
+  ["Type", CATEGORIES[v.category]],
   ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
 ]);
 

@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { api, get, message, type Vehicle } from "../api";
 import { Field, Problem, VehiclePicture, Waiting } from "../components";
-import { CATEGORIES, FUELS, GEARBOXES, fullName, rupees, summary } from "../format";
+import { CATEGORIES, fullName, rupees, summary } from "../format";
 import { useLoad } from "../store";
 import { shrink } from "./shrink";
 import { Table } from "./Table";
@@ -95,11 +95,7 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
           <Field label="Colour"><input name="colour" defaultValue={v?.colour} maxLength={60} /></Field>
         </div>
         <div className="row">
-          <Pick label="Type" name="category" options={CATEGORIES} value={v?.category ?? "SCOOTER"} />
-          <Pick label="Fuel" name="fuel" options={FUELS} value={v?.fuel ?? "ELECTRIC"} />
-          <Pick label="Gearbox" name="transmission" options={GEARBOXES} value={v?.transmission ?? "AUTOMATIC"} />
-        </div>
-        <div className="row">
+          <Pick label="Scooter or bike" name="category" options={CATEGORIES} value={v?.category ?? "SCOOTER"} />
           <Field label="Model year"><input name="modelYear" type="number" min={1950} max={2100} defaultValue={v?.modelYear ?? new Date().getFullYear()} required /></Field>
           <Field label="Kilometres driven" hint="0 for a new vehicle"><input name="kmDriven" type="number" min={0} max={9999999} defaultValue={v?.kmDriven ?? 0} required /></Field>
           <Field label="In stock" hint="Not counting vehicles already booked"><input name="stock" type="number" min={0} max={9999} defaultValue={v?.stock ?? 1} required /></Field>

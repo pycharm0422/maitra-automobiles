@@ -1,12 +1,19 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Category } from "./api";
 import { KINDS, rupees } from "./format";
 import { useStore } from "./store";
 
 export function Header() {
-  const { me, cart } = useStore();
+  const { me, cart, askLogin } = useStore();
   const { pathname } = useLocation();
+  // On the login page itself the link does nothing new, so that page keeps where the visitor was going.
+  const logIn = (e: MouseEvent) => {
+    if (pathname === "/login" || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    setOpen(false);
+    askLogin(pathname);
+  };
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   return (
@@ -19,7 +26,7 @@ export function Header() {
           <NavLink to="/pages/contact">Contact</NavLink>
           {me?.admin && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/cart">Cart{cart.length > 0 && <b className="count" aria-label={`${cart.length} in cart`}>{cart.length}</b>}</NavLink>
-          {me ? <NavLink to="/account">My account</NavLink> : me === null && <><NavLink to="/login">Log in</NavLink><NavLink to="/register" className="accent">Register</NavLink></>}
+          {me ? <NavLink to="/account">My account</NavLink> : me === null && <NavLink to="/login" className="accent" onClick={logIn}>Log in or sign up</NavLink>}
         </div>
       </nav>
     </header>

@@ -39,3 +39,8 @@ export function Waiting() {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
+
+/** The flag of India, beside mobile numbers. */
+export const Flag = () => (
+  <svg viewBox="0 0 27 18" width="27" height="18" aria-hidden="true"><path fill="#f93" d="M0 0h27v6H0z" /><path fill="#fff" d="M0 6h27v6H0z" /><path fill="#138808" d="M0 12h27v6H0z" /><circle cx="13.5" cy="9" r="2.3" fill="none" stroke="#000080" strokeWidth=".8" /></svg>
+);

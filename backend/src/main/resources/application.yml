@@ -40,6 +40,8 @@ app:
   secret: ${APP_SECRET:}
   # Comma-separated. These accounts become admins when they log in.
   admin-emails: ${ADMIN_EMAILS:}
+  # The admin's mobile number at first. After that, the dashboard changes it.
+  admin-phone: "${ADMIN_PHONE:}"
   # Adds the sample scooters and bikes when there are none.
   seed-samples: ${SEED_SAMPLES:false}
   enquiries-per-hour: 5

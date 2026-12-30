@@ -1,12 +1,11 @@
 export type Category = "SCOOTER" | "MOTORCYCLE";
-export type Fuel = "PETROL" | "DIESEL" | "CNG" | "ELECTRIC" | "HYBRID";
 export type BookingStatus = "PENDING_PAYMENT" | "EXPIRED" | "CONFIRMED" | "READY" | "DELIVERED" | "CANCELLED";
 
 export interface Vehicle {
-  id: number; name: string; brand: string; tagline: string; category: Category; fuel: Fuel; transmission: "MANUAL" | "AUTOMATIC";
+  id: number; name: string; brand: string; tagline: string; category: Category;
   modelYear: number; kmDriven: number; colour: string; description: string; price: number; deposit: number;
   stock: number; imageIds: number[];
-  /** Null when they do not apply, as for a petrol vehicle. */
+  /** Null when they are not known. */
   rangeKm: number | null; topSpeed: number | null; batteryKwh: number | null; chargeHours: number | null;
 }
 export interface Item { vehicleId: number; vehicleName: string; price: number; deposit: number }

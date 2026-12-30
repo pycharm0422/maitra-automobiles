@@ -66,7 +66,7 @@ class SampleVehicles implements ApplicationRunner {
 
     private static VehicleInput sample(String category, String name, String tagline, long price, String colour, int rangeKm,
                                        int topSpeed, String batteryKwh, String chargeHours, int stock, String description) {
-        return new VehicleInput(name, "Sample", tagline, category, "ELECTRIC", "AUTOMATIC", 2026, 0, colour,
+        return new VehicleInput(name, "Sample", tagline, category, 2026, 0, colour,
                 "Sample listing. " + description, price, DEPOSIT, stock, rangeKm, topSpeed,
                 new BigDecimal(batteryKwh), new BigDecimal(chargeHours));
     }

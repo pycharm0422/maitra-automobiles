@@ -25,7 +25,8 @@ docker compose up --build
 Open http://localhost:8080. It has 6 sample scooters, 4 sample bikes and a pretend payment screen, and no accounts are needed.
 Nothing is really emailed or texted, and every login code is `123456`.
 
-To open the dashboard, choose Log in, then Email code, and use `admin@example.com`. Then choose Admin.
+To open the dashboard, log in with the admin mobile number `111111111` and the code `123456`. Then choose Admin.
+The admin email `admin@example.com` works too.
 
 | To | Run |
 | --- | --- |
@@ -71,6 +72,7 @@ A Spring profile decides how the server behaves. Each has a file in `backend/src
 | For | Changing the code on your computer | Trying the store before launch, and the automated tests | The live store |
 | Login code | Always `123456` | Random | Random |
 | Email and SMS | Printed in the server log | Printed in the log, or real email with `MAIL_MODE=resend` | Real email. SMS is off until an SMS company is connected |
+| Admin number at first | `111111111` | `111111111` | `ADMIN_PHONE` |
 | Payments | Pretend | Pretend, or `PAYMENTS_MODE=razorpay` with test keys | Razorpay |
 | Sample vehicles | Yes | Yes | No |
 
@@ -82,10 +84,12 @@ the dev profile where other people can open it.
 
 ## Accounts
 
-- People register with a name, a password and a code sent to their email or mobile number.
-- They log in with the password, an email code, a mobile code, or Google.
+- Logging in and signing up are one step. People enter their mobile number and a code, and a new number gets an account.
+- They can use an email code, a password or Google instead. A password is set in My account.
 - An email or number is saved only after its code is right. My account lets people add the other one.
-- A forgotten password is replaced with a code.
+- The admin is whoever has the admin mobile number, or an email in `ADMIN_EMAILS`. An admin changes the number in the
+  dashboard, under Settings, with a code sent to the new number. After that, `ADMIN_PHONE` is no longer used.
+- The made-up number `111111111` can log in only because it is the starting number in the dev and test profiles.
 - To connect an SMS company, implement `SmsSender` in the `sms` package and turn it on in `application-prod.yml`.
 
 ## How the code is organised
@@ -110,7 +114,8 @@ Set these on the host. Never put them in the code.
 | `SPRING_PROFILES_ACTIVE` | `prod` |
 | `APP_BASE_URL` | The store's address, such as `https://maitraautomobiles.in` |
 | `APP_SECRET` | Random text of at least 32 characters |
-| `ADMIN_EMAILS` | Admin emails, separated by commas |
+| `ADMIN_EMAILS` | Admin emails, separated by commas. Booking alerts go to them |
+| `ADMIN_PHONE` | The admin's real mobile number at first. It can log in with a code once an SMS company is connected |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The database. For Neon, also set `DB_PARAMS=sslmode=require` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. The button is hidden until both are set. In Google's console, allow the redirect `<store address>/login/oauth2/code/google` |
 | `RESEND_API_KEY`, `MAIL_FROM` | Sending email. The sender's domain must be verified in Resend |

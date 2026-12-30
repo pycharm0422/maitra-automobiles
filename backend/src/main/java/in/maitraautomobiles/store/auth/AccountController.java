@@ -4,8 +4,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,16 +21,15 @@ class AccountController {
 
     record NameInput(@NotBlank(message = "Enter your name.") @Size(max = 120, message = "The name is too long.") String name) {}
 
-    record ContactCode(@NotBlank(message = AuthController.NO_CONTACT) String contact,
-                       @NotNull(message = AuthController.NO_CODE)
-                       @Pattern(regexp = "\\d{6}", message = AuthController.NO_CODE) String code) {}
-
+    private final ContactReader contacts;
     private final LoginCodeService codes;
     private final AccountService accounts;
     private final UserRepository users;
     private final SessionOpener sessions;
 
-    AccountController(LoginCodeService codes, AccountService accounts, UserRepository users, SessionOpener sessions) {
+    AccountController(ContactReader contacts, LoginCodeService codes, AccountService accounts, UserRepository users,
+                      SessionOpener sessions) {
+        this.contacts = contacts;
         this.codes = codes;
         this.accounts = accounts;
         this.users = users;
@@ -45,7 +42,8 @@ class AccountController {
         if (user == null) {
             return ResponseEntity.noContent().build();
         }
-        return ResponseEntity.ok(view(user));
+        // Read again, because an admin change can alter this account after it logged in.
+        return ResponseEntity.ok(view(users.get(user.id())));
     }
 
     @PutMapping("/account/name")
@@ -58,7 +56,7 @@ class AccountController {
     @PutMapping("/account/contact")
     Me addContact(@Valid @RequestBody ContactCode in, @AuthenticationPrincipal AppUser user, HttpServletRequest request,
                   HttpServletResponse response) {
-        Contact contact = Contact.parse(in.contact());
+        Contact contact = contacts.read(in.contact());
         codes.verify(contact, in.code());
         return reopen(accounts.addContact(user.id(), contact), request, response);
     }

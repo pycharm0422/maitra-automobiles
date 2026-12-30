@@ -4,6 +4,8 @@ server.servlet.session.cookie.secure: false
 app:
   secret: local-development-only-secret-0123456789
   admin-emails: ${ADMIN_EMAILS:admin@example.com}
+  # A made-up number. It can log in only because it is written here.
+  admin-phone: "${ADMIN_PHONE:111111111}"
   seed-samples: true
   enquiries-per-hour: 1000
   login:

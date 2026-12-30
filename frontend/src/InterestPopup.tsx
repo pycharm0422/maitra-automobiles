@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { api, type Category } from "./api";
-import { Problem } from "./components";
+import { Flag, Problem } from "./components";
 import { Drawing } from "./drawings";
 import { KINDS } from "./format";
 import { Modal } from "./Modal";
@@ -84,7 +84,3 @@ function InterestForm({ close }: { close: () => void }) {
     </Modal>
   );
 }
-
-const Flag = () => (
-  <svg viewBox="0 0 27 18" width="27" height="18" aria-hidden="true"><path fill="#f93" d="M0 0h27v6H0z" /><path fill="#fff" d="M0 6h27v6H0z" /><path fill="#138808" d="M0 12h27v6H0z" /><circle cx="13.5" cy="9" r="2.3" fill="none" stroke="#000080" strokeWidth=".8" /></svg>
-);

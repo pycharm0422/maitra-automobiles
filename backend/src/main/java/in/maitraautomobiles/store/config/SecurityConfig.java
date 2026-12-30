@@ -1,6 +1,7 @@
 package in.maitraautomobiles.store.config;
 
 import in.maitraautomobiles.store.common.AppProperties;
+import in.maitraautomobiles.store.auth.AdminAccess;
 import in.maitraautomobiles.store.auth.GoogleLoginHandler;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -31,10 +32,10 @@ class SecurityConfig {
             "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'");
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, GoogleLoginHandler googleLogin,
+    SecurityFilterChain security(HttpSecurity http, GoogleLoginHandler googleLogin, AdminAccess adminAccess,
                                  ObjectProvider<ClientRegistrationRepository> google) throws Exception {
         http.authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").access(adminAccess)
                         .requestMatchers("/api/account/**", "/api/cart/**", "/api/bookings/**").authenticated()
                         .anyRequest().permitAll())
                 // Razorpay signs its calls, so they do not need the browser's CSRF token.

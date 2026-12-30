@@ -4,7 +4,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app")
-public record AppProperties(String baseUrl, String secret, List<String> adminEmails, boolean seedSamples,
+public record AppProperties(String baseUrl, String secret, List<String> adminEmails, String adminPhone, boolean seedSamples,
                             int enquiriesPerHour, Login login, Business business, Google google, Payments payments,
                             Mail mail, Sms sms) {
 
@@ -23,6 +23,7 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
         }
         adminEmails = adminEmails == null ? List.of()
                 : adminEmails.stream().map(e -> e.trim().toLowerCase()).filter(e -> !e.isEmpty()).toList();
+        adminPhone = adminPhone == null || adminPhone.isBlank() ? "" : Phone.normalise(adminPhone);
     }
 
     public record Login(String fixedCode, int resendSeconds, int codesPerHour) {}

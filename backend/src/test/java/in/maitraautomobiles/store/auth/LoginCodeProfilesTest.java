@@ -51,6 +51,7 @@ class LoginCodeProfilesTest {
             assertThat(p.sms().enabled()).isFalse();
             assertThat(p.seedSamples()).isFalse();
             assertThat(p.adminEmails()).isEmpty();
+            assertThat(p.adminPhone()).isEmpty();
         });
     }
 }

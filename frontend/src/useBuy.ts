@@ -1,16 +1,15 @@
 import { useNavigate } from "react-router";
 import { api, type Vehicle } from "./api";
-import { afterLogin, useStore, useWork } from "./store";
+import { useStore, useWork } from "./store";
 
 /** "Buy now": puts the vehicle in the cart and opens the booking form, asking the visitor to log in first if needed. */
 export function useBuy() {
-  const { me, setCart } = useStore();
+  const { me, setCart, askLogin } = useStore();
   const navigate = useNavigate();
   const { busy, problem, run } = useWork();
   const buy = (v: Vehicle) => {
     if (!me) {
-      afterLogin.set("/checkout", v.id);
-      navigate("/login");
+      askLogin("/checkout", v.id);
       return;
     }
     run(async () => {

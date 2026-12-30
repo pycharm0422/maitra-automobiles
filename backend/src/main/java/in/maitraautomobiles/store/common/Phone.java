@@ -7,9 +7,8 @@ public final class Phone {
 
     private Phone() {}
 
-    /** Writes a valid number one way, such as +919876543210, so one person cannot have two accounts for it. */
-    public static String normalise(String valid) {
-        String digits = valid.replaceAll("\\D", "");
-        return "+91" + digits.substring(digits.length() - 10);
+    /** Writes a number one way, such as +919876543210, so one person cannot have two accounts for it. */
+    public static String normalise(String typed) {
+        return "+91" + typed.trim().replaceFirst("^\\+91", "").replaceAll("\\D", "");
     }
 }

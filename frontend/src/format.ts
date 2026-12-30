@@ -1,4 +1,4 @@
-import type { BookingStatus, Category, Fuel, Vehicle } from "./api";
+import type { BookingStatus, Category, Vehicle } from "./api";
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 export const rupees = (n: number) => inr.format(n);
@@ -16,8 +16,6 @@ export const CATEGORIES: Record<Category, string> = {
 export const KINDS: Record<Category, { plural: string; path: string }> = {
   SCOOTER: { plural: "Scooters", path: "/scooters" }, MOTORCYCLE: { plural: "Bikes", path: "/bikes" },
 };
-export const FUELS: Record<Fuel, string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric", HYBRID: "Hybrid" };
-export const GEARBOXES = { MANUAL: "Manual", AUTOMATIC: "Automatic" };
 export const STATUSES: Record<BookingStatus, string> = {
   PENDING_PAYMENT: "Payment pending", EXPIRED: "Not paid", CONFIRMED: "Confirmed", READY: "Ready for delivery",
   DELIVERED: "Delivered", CANCELLED: "Cancelled",

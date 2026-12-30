@@ -85,7 +85,7 @@ class StoreFlowTest {
 
     @BeforeEach
     void clean() {
-        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries restart identity cascade").update();
+        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
         razorpayDown = false;
     }
 
@@ -192,8 +192,8 @@ class StoreFlowTest {
 
     long vehicle(String name, int stock) {
         return db.sql("""
-                insert into vehicles (name, brand, category, fuel, transmission, model_year, price, deposit, stock)
-                values (?, 'Test', 'SCOOTER', 'ELECTRIC', 'AUTOMATIC', 2026, 1000000, 10000, ?) returning id""")
+                insert into vehicles (name, brand, category, model_year, price, deposit, stock)
+                values (?, 'Test', 'SCOOTER', 2026, 1000000, 10000, ?) returning id""")
                 .params(name, stock).query(Long.class).single();
     }
 
@@ -502,7 +502,7 @@ class StoreFlowTest {
     // ---- Admin
 
     static final String VEHICLE = """
-            {"name":"New SUV","brand":"Test","tagline":"Easy to ride","category":"MOTORCYCLE","fuel":"ELECTRIC","transmission":"AUTOMATIC","modelYear":2026,
+            {"name":"New SUV","brand":"Test","tagline":"Easy to ride","category":"MOTORCYCLE","modelYear":2026,
              "kmDriven":0,"colour":"Red","description":"","price":900000,"deposit":10000,"stock":1,"rangeKm":120,"topSpeed":75,"batteryKwh":3.2,"chargeHours":4.5}""";
 
     @Test
@@ -512,6 +512,70 @@ class StoreFlowTest {
         assertThat(customer.get("/api/admin/bookings").status()).isEqualTo(403);
         assertThat(customer.post("/api/admin/vehicles", VEHICLE).status()).isEqualTo(403);
         assertThat(new Browser().login("boss@example.com").get("/api/admin/overview").status()).isEqualTo(200);
+    }
+
+    static final String FIRST_ADMIN = "111111111";
+
+    Browser loginByPhone(String typed, String stored) {
+        Browser b = new Browser();
+        assertThat(b.post("/api/auth/code", "{\"contact\":\"" + typed + "\"}").status()).isEqualTo(200);
+        assertThat(b.post("/api/auth/verify", withCode(typed, textedCode(stored))).status()).isEqualTo(200);
+        b.get("/api/me");
+        return b;
+    }
+
+    static String withCode(String contact, String code) {
+        return "{\"contact\":\"" + contact + "\",\"code\":\"" + code + "\"}";
+    }
+
+    Reply changeAdminPhone(Browser b, String phone) {
+        db.sql("delete from login_codes").update();
+        b.post("/api/auth/code", "{\"contact\":\"" + phone + "\"}");
+        return b.call("PUT", "/api/admin/settings/admin-phone", withCode(phone, textedCode("+91" + phone)));
+    }
+
+    @Test
+    void theAdminNumberOpensTheDashboardAndOtherMadeUpNumbersAreRefused() {
+        Browser admin = loginByPhone(FIRST_ADMIN, "+91" + FIRST_ADMIN);
+        assertThat(admin.get("/api/me").body().path("admin").asBoolean()).isTrue();
+        assertThat(admin.get("/api/admin/settings").body().path("adminPhone").asString()).isEqualTo("+91" + FIRST_ADMIN);
+        for (String other : List.of("222222222", "11111111", "1111111111", "+", "-")) {
+            assertThat(new Browser().post("/api/auth/code", "{\"contact\":\"" + other + "\"}").status()).as(other).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void changingTheAdminNumberMovesTheAdminAccountToIt() {
+        Browser admin = loginByPhone(FIRST_ADMIN, "+91" + FIRST_ADMIN);
+        assertThat(admin.call("PUT", "/api/admin/settings/admin-phone", withCode("9876543210", "000000")).status()).isEqualTo(400);
+        assertThat(admin.get("/api/admin/settings").body().path("adminPhone").asString()).isEqualTo("+91" + FIRST_ADMIN);
+
+        assertThat(changeAdminPhone(admin, "9876543210").body().path("adminPhone").asString()).isEqualTo("+919876543210");
+        assertThat(admin.get("/api/me").body().path("phone").asString()).isEqualTo("+919876543210");
+        assertThat(admin.get("/api/admin/overview").status()).isEqualTo(200);
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(1);
+
+        // The old number can still log in, as an ordinary customer.
+        assertThat(loginByPhone(FIRST_ADMIN, "+91" + FIRST_ADMIN).get("/api/admin/overview").status()).isEqualTo(403);
+        // My account must not leave the store without an admin.
+        db.sql("delete from login_codes").update();
+        admin.post("/api/auth/code", "{\"contact\":\"9000000001\"}");
+        assertThat(admin.call("PUT", "/api/account/contact", withCode("9000000001", textedCode("+919000000001"))).status()).isEqualTo(400);
+        assertThat(admin.get("/api/admin/overview").status()).isEqualTo(200);
+    }
+
+    @Test
+    void aNumberThatAlreadyHasAnAccountBecomesTheAdminAndTheOldAdminLosesAccessAtOnce() {
+        Browser customer = loginByPhone("9876543210", "+919876543210");
+        assertThat(customer.get("/api/admin/settings").status()).isEqualTo(403);
+        assertThat(changeAdminPhone(customer, "9876543210").status()).isEqualTo(403);
+
+        Browser admin = loginByPhone(FIRST_ADMIN, "+91" + FIRST_ADMIN);
+        assertThat(changeAdminPhone(admin, "9876543210").status()).isEqualTo(200);
+        assertThat(admin.get("/api/admin/overview").status()).isEqualTo(403);
+        assertThat(admin.get("/api/me").body().path("admin").asBoolean()).isFalse();
+        assertThat(customer.get("/api/admin/overview").status()).isEqualTo(200);
+        assertThat(customer.get("/api/me").body().path("admin").asBoolean()).isTrue();
     }
 
     @Test
