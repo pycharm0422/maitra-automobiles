@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { get, type Booking } from "../api";
+import { get, type Booking, type Item } from "../api";
 import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
 import { date, localPhone, rupees } from "../format";
 import { pay as openPayment, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
+
+/** Links to the details page of a vehicle that the customer has booked, where they can book it again or enquire. */
+const VehicleLink = ({ item: i }: { item: Item }) => <Link to={`/vehicles/${i.vehicleId}`} state={{ booked: true }}>{i.vehicleName}</Link>;
 
 /** The list of the customer's bookings. Loads them from /api/bookings. */
 export function Bookings() {
@@ -19,9 +22,10 @@ export function Bookings() {
       <h1>My bookings</h1>
       <ul className="lines bookings">
         {data.map((b) => (
-          <li key={b.number}>
+          <li key={b.number} className={b.items.length === 1 ? "whole" : undefined}>
             <Link to={`/bookings/${b.number}`}><Plate>{b.number}</Plate></Link>
-            <div><strong>{b.items.map((i) => i.vehicleName).join(", ")}</strong><p className="muted">{date(b.createdAt)}, deposit {rupees(b.depositTotal)}</p></div>
+            <div>{b.items.map((i) => <strong key={i.vehicleId}><VehicleLink item={i} /></strong>)}<p className="muted">{date(b.createdAt)}, deposit {rupees(b.depositTotal)}</p></div>
+            <Link className="see" to={`/bookings/${b.number}`} aria-label={`View booking ${b.number}`}>{["PENDING_PAYMENT", "EXPIRED"].includes(b.status) ? "View and pay" : "View booking"}</Link>
             <Status value={b.status} />
           </li>
         ))}
@@ -79,7 +83,7 @@ export function BookingPage() {
         </div>}
         <div className="booking-head"><Plate large>{b.number}</Plate><Status value={b.status} /></div>
         <ul className="lines">
-          {b.items.map((i) => <li key={i.vehicleId}><div><strong>{i.vehicleName}</strong><p className="muted">Full price {rupees(i.price)}</p></div><strong>{rupees(i.deposit)}</strong></li>)}
+          {b.items.map((i) => <li key={i.vehicleId}><div><strong><VehicleLink item={i} /></strong><p className="muted">Full price {rupees(i.price)}</p></div><strong>{rupees(i.deposit)}</strong></li>)}
         </ul>
         <h2>Your details</h2>
         <p>{b.customerName}, {localPhone(b.phone)}<br />{b.atStore ? <>Collecting at the store{config?.business.address && <><br />{config.business.address}</>}</> : <>{b.address}<br />{b.city}, {b.state} {b.pincode}</>}</p>

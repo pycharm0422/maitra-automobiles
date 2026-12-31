@@ -21,7 +21,7 @@ export function VehicleCard({ vehicle: v, wide }: { vehicle: Vehicle; wide?: boo
         <p>{v.tagline || summary(v)}</p>
       </Link>
       <div className="card-foot">
-        <p className="price"><small>Price</small>{rupees(v.price)}<small>{v.stock ? <>Book with {rupees(v.deposit)}</> : "Booked out"}</small></p>
+        <p className="price"><small>Price</small>{rupees(v.price)}<small>{v.stock ? <>Book with {rupees(v.deposit)}</> : "Out of stock"}</small></p>
         <div className="card-actions">
           <Link className="button" to={page} onClick={open}>Explore {v.name} <Arrow /></Link>
           {v.stock > 0

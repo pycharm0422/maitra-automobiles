@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { get, type Vehicle } from "../api";
 import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
 import { EnquiryDialog } from "../EnquiryDialog";
@@ -31,6 +31,8 @@ export function VehiclePage() {
   const { vehicles } = useStore();
   // What the list already knew is shown at once, and the fresh details replace it.
   const v = data ?? vehicles?.find((x) => x.id === Number(id));
+  // My bookings opens this page for a vehicle that the customer has already booked once.
+  const { state } = useLocation();
   const { buy, busy, problem } = useBuy();
   const [photo, setPhoto] = useState<number>();
   useTitle(v ? fullName(v) : "Vehicle");
@@ -39,7 +41,7 @@ export function VehiclePage() {
   if (!v) return <Waiting />;
   const image = photo ?? v.imageIds[0];
   /** Opens or closes the enquiry window, through the address of the page. */
-  const enquire = (open: boolean) => setParams(open ? { enquire: "" } : {}, { replace: true });
+  const enquire = (open: boolean) => setParams(open ? { enquire: "" } : {}, { replace: true, state });
 
   return (
     <article>
@@ -57,8 +59,8 @@ export function VehiclePage() {
           <p className="price"><small>Price</small>{rupees(v.price)}</p>
           {v.stock > 0
             ? <p>Pay {rupees(v.deposit)} now to book it. The balance of {rupees(v.price - v.deposit)} is paid to us directly.</p>
-            : <p className="sold">Booked out. Enquire and we will tell you when one is available.</p>}
-          {v.stock > 0 && <button className="button wide" disabled={busy} aria-busy={busy} onClick={() => buy(v)}>Buy now <Arrow /></button>}
+            : <p className="sold"><strong>Out of stock.</strong> Enquire and we will tell you when one is available.</p>}
+          {v.stock > 0 && <button className="button wide" disabled={busy} aria-busy={busy} onClick={() => buy(v)}>{state?.booked ? "Book again" : "Buy now"} <Arrow /></button>}
           <button className={`button wide${v.stock > 0 ? " quiet" : ""}`} onClick={() => enquire(true)}>Enquire <Arrow /></button>
           <Problem>{problem}</Problem>
           {v.stock > 0 && <p className="stock">{v.stock === 1 ? "Only 1 available" : `${v.stock} available`}</p>}

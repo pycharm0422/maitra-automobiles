@@ -28,6 +28,7 @@ export function Header() {
           <NavLink to="/pages/contact">Contact</NavLink>
           {me?.admin && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/cart">Cart{cart.length > 0 && <b key={cart.length} className="count" aria-label={`${cart.length} in cart`}>{cart.length}</b>}</NavLink>
+          {me && <NavLink to="/bookings">My bookings</NavLink>}
           {me ? <NavLink to="/account">My account</NavLink> : me === null && <NavLink to="/login" className="accent" onClick={logIn}>Log in or sign up</NavLink>}
         </div>
       </nav>
