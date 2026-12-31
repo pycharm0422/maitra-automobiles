@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { get, type Booking, type Item } from "../api";
 import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
-import { date, localPhone, rupees } from "../format";
+import { canBePaid, date, localPhone, rupees } from "../format";
 import { pay as openPayment, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
@@ -25,7 +25,7 @@ export function Bookings() {
           <li key={b.number} className={b.items.length === 1 ? "whole" : undefined}>
             <Link to={`/bookings/${b.number}`}><Plate>{b.number}</Plate></Link>
             <div>{b.items.map((i) => <strong key={i.vehicleId}><VehicleLink item={i} /></strong>)}<p className="muted">{date(b.createdAt)}, deposit {rupees(b.depositTotal)}</p></div>
-            <Link className="see" to={`/bookings/${b.number}`} aria-label={`View booking ${b.number}`}>{["PENDING_PAYMENT", "EXPIRED"].includes(b.status) ? "View and pay" : "View booking"}</Link>
+            <Link className="see" to={`/bookings/${b.number}`} aria-label={`View booking ${b.number}`}>{canBePaid(b) ? "View and pay" : "View booking"}</Link>
             <Status value={b.status} />
           </li>
         ))}
@@ -89,8 +89,8 @@ export function BookingPage() {
         <p>{b.customerName}, {localPhone(b.phone)}<br />{b.atStore ? <>Collecting at the store{config?.business.address && <><br />{config.business.address}</>}</> : <>{b.address}<br />{b.city}, {b.state} {b.pincode}</>}</p>
       </div>
       <Summary items={b.items} paid={!unpaid}>
-        {unpaid ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} deposit`}</button>
-          : <p className="muted">Paid on {date(b.paidAt!)}.</p>}
+        {canBePaid(b) ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} deposit`}</button>
+          : <p className="muted">{b.paidAt ? `Paid on ${date(b.paidAt)}.` : "This booking is closed."}</p>}
       </Summary>
     </section>
   );

@@ -57,8 +57,8 @@ public class BookingPayments {
     /**
      * Confirms a booking for a payment that has already been verified and is being reported for the first time.
      * Calls BookingRepository.lock, BookingRepository.setAttention, CustomerAccounts.register,
-     * BookingRepository.setUser, VehicleHolds.tryTake, BookingRepository.confirm, BookingRepository.findItems and
-     * CartService.remove.
+     * BookingRepository.setUser, VehicleHolds.tryTake, warning, BookingRepository.confirm,
+     * BookingRepository.findItems and CartService.remove.
      */
     @Transactional
     public void confirm(long bookingId, String paymentId) {
@@ -71,10 +71,18 @@ public class BookingPayments {
         bookings.setUser(b.id(), customer);
         // The customer may have paid after the hold ran out. Take the vehicles again if they are still there.
         boolean held = b.stockHeld() || holds.tryTake(b.id());
-        bookings.confirm(b.id(), held, held ? null
-                : "Paid after the hold ended and a vehicle is no longer in stock. Call the customer, or refund in Razorpay.");
+        bookings.confirm(b.id(), held, warning(b.status(), held));
         var items = bookings.findItems(b.id());
         cart.remove(customer, items.stream().map(BookingItem::vehicleId).toList());
         events.publishEvent(new BookingConfirmed(bookings.lock(b.id()), items));
+    }
+
+    /** What the admin must know about a payment that came late. Nothing when all is well. */
+    private static String warning(BookingStatus before, boolean held) {
+        if (!held) {
+            return "Paid after the hold ended and a vehicle is no longer in stock. Call the customer, or refund in Razorpay.";
+        }
+        return before == BookingStatus.CANCELLED
+                ? "Paid after this booking was cancelled. Call the customer, or cancel it again and refund in Razorpay." : null;
     }
 }

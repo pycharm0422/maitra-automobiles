@@ -58,6 +58,12 @@ docker compose -f docker-compose.dev.yml exec db createdb -U maitra maitra_test
 docker compose -f docker-compose.dev.yml exec server mvn test
 ```
 
+Add `-Dtest=BookingServiceTest` to run one class. The website has its own tests in `frontend/tests`, which need no database:
+
+```
+docker compose -f docker-compose.dev.yml exec web npm test
+```
+
 ### The published image
 
 Every change to `main` is tested on GitHub and, if the tests pass, published as

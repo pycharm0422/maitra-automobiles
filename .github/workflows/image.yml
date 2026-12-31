@@ -22,6 +22,10 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: maven }
       - run: mvn -B -q test
         working-directory: backend
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci && npm test
+        working-directory: frontend
   publish:
     needs: test
     runs-on: ubuntu-latest

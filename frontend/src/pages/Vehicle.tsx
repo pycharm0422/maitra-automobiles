@@ -23,9 +23,14 @@ const details = (v: Vehicle) => known([
   ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
 ]);
 
-/** The page of one vehicle, with Buy now and Enquire. */
+/** The page of the vehicle in the address. The key starts afresh for each vehicle, so nothing of the last one stays. Shows VehicleDetails. */
 export function VehiclePage() {
   const { id } = useParams();
+  return <VehicleDetails key={id} id={id} />;
+}
+
+/** One vehicle, with Buy now and Enquire. Loads it from /api/vehicles. */
+function VehicleDetails({ id }: { id?: string }) {
   const [params, setParams] = useSearchParams();
   const { data, error } = useLoad(() => get<Vehicle>(`/vehicles/${id}`), id);
   const { vehicles } = useStore();

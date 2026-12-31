@@ -1,13 +1,10 @@
 package in.maitraautomobiles.store.common;
 
-import java.text.NumberFormat;
-import java.util.Locale;
-
 public final class Rupees {
     private Rupees() {}
 
-    /** Writes an amount the Indian way, such as ₹1,05,000. */
+    /** Writes an amount the Indian way, such as ₹1,05,000. Java's own number formats can only group by thousands. */
     public static String format(long amount) {
-        return "\u20B9" + NumberFormat.getIntegerInstance(Locale.forLanguageTag("en-IN")).format(amount);
+        return "\u20B9" + Long.toString(amount).replaceAll("(?<=\\d)(?=(\\d\\d)*\\d{3}$)", ",");
     }
 }

@@ -27,6 +27,6 @@ services:
     develop:
       watch:
         - { action: rebuild, path: ./frontend/package-lock.json }
-        - { action: sync, path: ./frontend, target: /web, ignore: [node_modules/, dist/] }
+        - { action: sync, path: ./frontend, target: /web, ignore: [node_modules/, dist/, coverage/] }
 volumes:
   db:

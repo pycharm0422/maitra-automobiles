@@ -37,7 +37,8 @@ public class SocialLinks {
         String url = "https://" + typed.replaceFirst("(?i)^https?://", "");
         try {
             URI parsed = new URI(url);
-            if (parsed.getHost() != null && parsed.getHost().contains(".") && parsed.getUserInfo() == null) {
+            if (parsed.getHost() != null && parsed.getHost().contains(".") && parsed.getUserInfo() == null
+                    && parsed.getPort() <= 65535) {
                 return url;
             }
         } catch (java.net.URISyntaxException e) {

@@ -1,4 +1,4 @@
-import type { BookingStatus, Category, PayMethod, Vehicle } from "./api";
+import type { Booking, BookingStatus, Category, PayMethod, Vehicle } from "./api";
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 /** Writes an amount the Indian way, such as ₹1,05,000. */
@@ -51,3 +51,5 @@ export const dial = (phone: string) => `tel:+91${localPhone(phone)}`;
 
 /** The number for a contact form. The made-up admin number of the test profiles is left out, because nobody can call it. */
 export const callable = (phone?: string | null) => (phone && /^\+91[6-9]\d{9}$/.test(phone) ? localPhone(phone) : "");
+/** Whether a booking still waits for its deposit. The server refuses a payment for any other. */
+export const canBePaid = (b: Booking) => ["PENDING_PAYMENT", "EXPIRED"].includes(b.status);
