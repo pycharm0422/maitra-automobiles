@@ -21,6 +21,10 @@ class VehicleHolds {
         this.stock = stock;
     }
 
+    /**
+     * Takes the vehicles of a booking out of stock. Throws when one has just been sold. Calls tryTake and
+     * BookingRepository.startHold.
+     */
     void hold(long bookingId) {
         if (!tryTake(bookingId)) {
             throw ApiException.conflict("A vehicle in this booking has just been booked by someone else. "
@@ -29,11 +33,18 @@ class VehicleHolds {
         bookings.startHold(bookingId);
     }
 
+    /**
+     * Takes the vehicles of a booking out of stock, or none of them. Returns whether it could. Calls vehicleIds and
+     * VehicleStock.takeOneOfEach.
+     */
     boolean tryTake(long bookingId) {
         return stock.takeOneOfEach(vehicleIds(bookingId));
     }
 
-    /** Ends a booking and puts back any vehicles it was holding. */
+    /**
+     * Ends a booking and puts back any vehicles it was holding. Calls vehicleIds, VehicleStock.giveBackOneOfEach and
+     * BookingRepository.close.
+     */
     void release(Booking booking, BookingStatus endedAs) {
         if (booking.stockHeld()) {
             stock.giveBackOneOfEach(vehicleIds(booking.id()));
@@ -41,18 +52,25 @@ class VehicleHolds {
         bookings.close(booking.id(), endedAs);
     }
 
+    /** Ends every unpaid booking whose time has run out. Calls BookingRepository.lockOverdue and expire. */
     void releaseOverdue() {
         bookings.lockOverdue().forEach(this::expire);
     }
 
+    /**
+     * Ends the unpaid bookings that a customer made from their cart. Calls BookingRepository.lockUnpaidOf and
+     * expire.
+     */
     void releaseUnpaidOf(long userId) {
         bookings.lockUnpaidOf(userId).forEach(this::expire);
     }
 
+    /** Ends one booking because nobody paid. Calls BookingRepository.lock and release. */
     private void expire(long bookingId) {
         release(bookings.lock(bookingId), BookingStatus.EXPIRED);
     }
 
+    /** Gives the ids of the vehicles in a booking. Calls BookingRepository.findItems. */
     private List<Long> vehicleIds(long bookingId) {
         return bookings.findItems(bookingId).stream().map(BookingItem::vehicleId).toList();
     }

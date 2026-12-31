@@ -26,21 +26,25 @@ class BookingController {
         this.bookings = bookings;
     }
 
+    /** Gives the logged-in customer their own bookings. Calls BookingService.ofCustomer and view. */
     @GetMapping
     List<CustomerView> mine(@AuthenticationPrincipal AppUser user) {
         return bookings.ofCustomer(user.id()).stream().map(this::view).toList();
     }
 
+    /** Gives the logged-in customer one of their bookings. Calls BookingService.ofCustomer and view. */
     @GetMapping("/{number}")
     CustomerView one(@PathVariable String number, @AuthenticationPrincipal AppUser user) {
         return view(bookings.ofCustomer(user.id(), number));
     }
 
+    /** Books what is in the customer's cart. Calls BookingService.startFromCart and view. */
     @PostMapping
     CustomerView start(@Valid @RequestBody ContactDetails contact, @AuthenticationPrincipal AppUser user) {
         return view(bookings.startFromCart(user.id(), contact));
     }
 
+    /** Turns a booking into what the customer sees. Calls BookingService.itemsOf. */
     private CustomerView view(Booking b) {
         return new CustomerView(b.number(), b.status(), bookings.itemsOf(b), b.priceTotal(), b.depositTotal(),
                 b.customerName(), b.phone(), b.atStore(), b.address(), b.city(), b.state(), b.pincode(), b.createdAt(), b.paidAt(),

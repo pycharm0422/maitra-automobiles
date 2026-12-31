@@ -14,7 +14,7 @@ public final class Phone {
         return "+91" + (digits.length() > 10 ? digits.substring(digits.length() - 10) : digits);
     }
 
-    /** The number as people in India write it, without the 91 in front. */
+    /** The number as people in India write it, without the 91 in front. Calls normalise. */
     public static String local(String typed) {
         return normalise(typed).substring(3);
     }

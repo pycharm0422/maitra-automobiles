@@ -5,6 +5,7 @@ import { KINDS, rupees } from "./format";
 import { Logo } from "./Logo";
 import { useStore } from "./store";
 
+/** The bar on top of every page. Calls askLogin from the store for "Log in or sign up". */
 export function Header() {
   const { me, cart, askLogin } = useStore();
   const { pathname } = useLocation();
@@ -45,6 +46,7 @@ function KindMenu({ category }: { category: Category }) {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
+    /** Closes the list on Escape or on a press outside it. */
     const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);

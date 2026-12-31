@@ -19,11 +19,13 @@ class AdminEnquiryController {
         this.enquiries = enquiries;
     }
 
+    /** Gives every enquiry to the dashboard. Calls EnquiryService.all. */
     @GetMapping
     List<EnquiryRepository.Enquiry> all() {
         return enquiries.all();
     }
 
+    /** Marks an enquiry as new, contacted or closed. Calls EnquiryService.changeStatus. */
     @PutMapping("/{id}/status")
     void changeStatus(@PathVariable long id, @Valid @RequestBody StatusInput in) {
         enquiries.changeStatus(id, in.status());

@@ -10,6 +10,7 @@ import { useBuy } from "./useBuy";
 export function VehicleCard({ vehicle: v, wide }: { vehicle: Vehicle; wide?: boolean }) {
   const { buy, busy, problem } = useBuy();
   const card = useReveal<HTMLElement>();
+  /** Prepares the picture to grow into the vehicle's page. Calls growFrom. */
   const open = () => growFrom(card.current);
   const page = `/vehicles/${v.id}`;
   return (

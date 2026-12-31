@@ -21,16 +21,22 @@ class ReportController {
         this.reports = reports;
     }
 
+    /**
+     * Gives the numbers of the dashboard's first page. Calls ReportRepository.totals, ReportRepository.topVehicles
+     * and ReportRepository.lowStock.
+     */
     @GetMapping("/overview")
     Overview overview() {
         return new Overview(reports.totals(), reports.topVehicles(), reports.lowStock());
     }
 
+    /** Gives how many people have each vehicle in their cart. Calls ReportRepository.carts. */
     @GetMapping("/carts")
     List<CartCount> carts() {
         return reports.carts();
     }
 
+    /** Gives every account with what it has booked. Calls ReportRepository.customers. */
     @GetMapping("/customers")
     List<Customer> customers() {
         return reports.customers();

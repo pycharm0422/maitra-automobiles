@@ -9,11 +9,13 @@ interface EnquiryRow {
   id: number; kind: "QUESTION" | "INTEREST"; pincode: string | null; vehicleName: string | null; name: string; phone: string; email: string | null; message: string; status: string; createdAt: string;
 }
 
+/** The table of enquiries. Loads them from /api/admin/enquiries. */
 export function Enquiries() {
   const { data, error, setData } = useLoad(() => get<EnquiryRow[]>("/admin/enquiries"));
   const [problem, setProblem] = useState("");
   if (error) return <Problem>{error}</Problem>;
   if (!data) return <Waiting />;
+  /** Changes the status of an enquiry through the API and in the table. */
   async function change(id: number, status: string) {
     setProblem("");
     try {

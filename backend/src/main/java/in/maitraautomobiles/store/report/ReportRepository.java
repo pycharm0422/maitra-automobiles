@@ -26,6 +26,7 @@ class ReportRepository {
         this.db = db;
     }
 
+    /** Counts the money, bookings, enquiries and carts of today and this month. */
     Totals totals() {
         return db.sql("""
                 with p as (
@@ -42,6 +43,7 @@ class ReportRepository {
                 .query(Totals.class).single();
     }
 
+    /** Reads the five vehicles that are booked most. */
     List<TopVehicle> topVehicles() {
         return db.sql("""
                 select i.vehicle_name, count(*) as bookings from booking_items i join bookings b on b.id = i.booking_id
@@ -49,12 +51,14 @@ class ReportRepository {
                 group by i.vehicle_name order by 2 desc, 1 limit 5""").query(TopVehicle.class).list();
     }
 
+    /** Reads up to ten vehicles of which one or none is left. */
     List<LowStock> lowStock() {
         return db.sql("""
                 select id, brand || ' ' || name as vehicle_name, stock from vehicles
                 where deleted_at is null and stock <= 1 order by stock, id limit 10""").query(LowStock.class).list();
     }
 
+    /** Counts the people who have each vehicle in their cart. */
     List<CartCount> carts() {
         return db.sql("""
                 select v.id as vehicle_id, v.brand || ' ' || v.name as vehicle_name, v.stock,
@@ -63,6 +67,7 @@ class ReportRepository {
                 where v.deleted_at is null group by v.id order by people desc, v.id""").query(CartCount.class).list();
     }
 
+    /** Reads every account with its paid bookings and the money received. */
     List<Customer> customers() {
         return db.sql("""
                 select u.id, u.email, u.phone, u.name, u.role, count(b.id) as bookings,

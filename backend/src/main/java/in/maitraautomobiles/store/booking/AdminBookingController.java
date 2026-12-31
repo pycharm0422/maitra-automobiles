@@ -33,22 +33,29 @@ class AdminBookingController {
         this.csv = csv;
     }
 
+    /** Gives every booking to the dashboard. Calls BookingService.all and view. */
     @GetMapping("/bookings")
     List<AdminView> all() {
         return bookings.all().stream().map(this::view).toList();
     }
 
+    /** Moves a paid booking to its next step, or cancels it. Calls BookingService.changeStatus and view. */
     @PutMapping("/bookings/{number}/status")
     AdminView changeStatus(@PathVariable String number, @Valid @RequestBody NewStatus in) {
         return view(bookings.changeStatus(number, in.status()));
     }
 
+    /**
+     * Removes the warning on a booking that the admin has dealt with. Calls BookingService.clearAttention,
+     * BookingService.get and view.
+     */
     @DeleteMapping("/bookings/{number}/attention")
     AdminView clearAttention(@PathVariable String number) {
         bookings.clearAttention(number);
         return view(bookings.get(number));
     }
 
+    /** Gives every booking as a CSV file to download. Calls BookingService.all and BookingCsv.write. */
     @GetMapping("/bookings.csv")
     ResponseEntity<byte[]> export() {
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
@@ -56,6 +63,7 @@ class AdminBookingController {
                 .body(csv.write(bookings.all()).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Turns a booking into what the admin sees. Calls BookingService.itemsOf. */
     private AdminView view(Booking b) {
         return new AdminView(b.number(), b.status(), b.customerName(), b.email(), b.phone(), b.atStore(), b.address(), b.city(),
                 b.state(), b.pincode(), bookings.itemsOf(b), b.priceTotal(), b.depositTotal(), b.attention(),

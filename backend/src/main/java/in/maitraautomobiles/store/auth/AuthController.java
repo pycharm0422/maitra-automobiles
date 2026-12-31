@@ -52,7 +52,10 @@ class AuthController {
         this.ways = ways;
     }
 
-    /** Someone who is logged in can also get a code for a contact that is not for logging in, to add it to the account. */
+    /**
+     * Someone who is logged in can also get a code for a contact that is not for logging in, to add it to the
+     * account. Calls ContactReader.read, LoginWays.check and LoginCodeService.send.
+     */
     @PostMapping("/code")
     CodeSent sendCode(@Valid @RequestBody ContactInput in, @AuthenticationPrincipal AppUser user, HttpServletRequest request) {
         Contact contact = contacts.read(in.contact());
@@ -62,7 +65,11 @@ class AuthController {
         return new CodeSent(codes.send(contact, request.getRemoteAddr()));
     }
 
-    /** A right code proves who the visitor is, so it can open an account, log in, or replace a forgotten password. */
+    /**
+     * A right code proves who the visitor is, so it can open an account, log in, or replace a forgotten password.
+     * Calls ContactReader.read, LoginWays.check, PasswordService.checkUsable, LoginCodeService.verify,
+     * AccountService.signIn, PasswordService.set and SessionOpener.open.
+     */
     @PostMapping("/verify")
     void verify(@Valid @RequestBody CodeInput in, HttpServletRequest request, HttpServletResponse response) {
         Contact contact = contacts.read(in.contact());
@@ -78,6 +85,10 @@ class AuthController {
         sessions.open(user, request, response);
     }
 
+    /**
+     * Logs in with a password instead of a code. Calls ContactReader.read, LoginWays.check, PasswordService.verify,
+     * AccountService.signIn and SessionOpener.open.
+     */
     @PostMapping("/password")
     void password(@Valid @RequestBody PasswordInput in, HttpServletRequest request, HttpServletResponse response) {
         Contact contact = contacts.read(in.contact());

@@ -21,10 +21,12 @@ public class SocialLinks {
         this.json = json;
     }
 
+    /** Reads the list. Empty until an admin adds a page. Calls StoreSettings.find. */
     public List<SocialLink> all() {
         return settings.find(SETTING).map(s -> json.readValue(s, new TypeReference<List<SocialLink>>() {})).orElse(List.of());
     }
 
+    /** Checks each link and stores the list in place of the earlier one. Calls webAddress and StoreSettings.save. */
     void replace(List<SocialLink> links) {
         settings.save(SETTING, json.writeValueAsString(
                 links.stream().map(l -> new SocialLink(l.name().strip(), webAddress(l.url().strip()))).toList()));

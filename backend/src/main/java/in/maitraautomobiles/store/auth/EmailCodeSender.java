@@ -11,11 +11,13 @@ class EmailCodeSender implements CodeSender {
         this.email = email;
     }
 
+    /** Says that this class reaches emails. */
     @Override
     public Contact.Kind kind() {
         return Contact.Kind.EMAIL;
     }
 
+    /** Emails the code with a short text. Calls EmailSender.send. */
     @Override
     public void send(String to, String code) {
         email.send(to, code + " is your Maitra Automobiles login code",

@@ -4,6 +4,7 @@ import { CATEGORIES } from "./format";
 
 const PAINTS: [string, string][] = [["white", "#eceef1"], ["silver", "#c3c9d0"], ["grey", "#6f7680"], ["black", "#34383f"], ["midnight", "#27457f"], ["blue", "#3568b8"],
   ["mint", "#bfd9a8"], ["green", "#4c8a63"], ["bronze", "#a9764a"], ["red", "#d13a34"], ["yellow", "#f2bf1d"], ["orange", "#e8792b"], ["brown", "#7a5238"]];
+/** Finds the paint for a colour name, or a blue-grey for one that it does not know. */
 const paint = (colour: string) => PAINTS.find(([name]) => colour.toLowerCase().includes(name))?.[1] ?? "#7d8ca3";
 
 /** Bright paint suits a dark room, pale paint a night sky, and everything else a plain light wall. */
@@ -29,6 +30,7 @@ export function Wheel({ x, y, r, spokes = 5, knobbly }: { x: number; y: number; 
   );
 }
 
+/** The two mirrors that every drawing has. */
 const Mirrors = ({ x, y }: { x: number; y: number }) => (
   <g stroke="#1b1c20" strokeWidth="4" fill="#1b1c20">
     <path d={`M${x} ${y} L${x - 12} ${y - 34}`} fill="none" /><ellipse cx={x - 18} cy={y - 41} rx="14" ry="9" transform={`rotate(-18 ${x - 18} ${y - 41})`} />
@@ -43,6 +45,7 @@ function Panel({ d, colour, shade }: { d: string; colour: string; shade: string 
 
 type Shape = (props: { colour: string; shade: string }) => ReactNode;
 
+/** Draws the calmer scooter. */
 const CityScooter: Shape = ({ colour, shade }) => <>
   <path d="M112 262 L148 128" stroke="#4d515a" strokeWidth="10" />
   <Wheel x={112} y={264} r={36} /><Wheel x={362} y={264} r={36} />
@@ -61,6 +64,7 @@ const CityScooter: Shape = ({ colour, shade }) => <>
   <path d="M394 222 L418 246" stroke="#2a2c32" strokeWidth="7" />
 </>;
 
+/** Draws the quicker scooter. */
 const SportScooter: Shape = ({ colour, shade }) => <>
   <path d="M108 262 L146 130" stroke="#4d515a" strokeWidth="11" />
   <Wheel x={108} y={262} r={39} spokes={6} /><Wheel x={366} y={262} r={39} spokes={6} />
@@ -78,6 +82,7 @@ const SportScooter: Shape = ({ colour, shade }) => <>
   <path d="M424 138 L438 134 L430 156 L420 160 Z" fill="#ff3b30" /><path d="M392 206 L424 240" stroke="#2a2c32" strokeWidth="7" />
 </>;
 
+/** Draws the calmer bike. */
 const StreetBike: Shape = ({ colour, shade }) => <>
   <Wheel x={106} y={250} r={50} spokes={6} /><Wheel x={376} y={250} r={50} spokes={6} />
   <path d="M106 250 L154 112" stroke="#8b909a" strokeWidth="11" /><path d="M118 216 L154 112" stroke="#2a2c32" strokeWidth="14" />
@@ -97,6 +102,7 @@ const StreetBike: Shape = ({ colour, shade }) => <>
   <path d="M118 118 Q124 98 148 100 L160 116 L150 138 L128 138 Z" fill="#2a2c32" /><path d="M120 120 Q124 106 138 106 Q144 120 138 134 L128 134 Z" fill="#fff7dd" />
 </>;
 
+/** Draws the quicker bike. */
 const TrailBike: Shape = ({ colour, shade }) => <>
   <Wheel x={102} y={246} r={52} spokes={8} knobbly /><Wheel x={380} y={246} r={52} spokes={8} knobbly />
   <path d="M102 246 L156 96" stroke="#c8a34a" strokeWidth="12" /><path d="M126 180 L156 96" stroke="#2a2c32" strokeWidth="15" />

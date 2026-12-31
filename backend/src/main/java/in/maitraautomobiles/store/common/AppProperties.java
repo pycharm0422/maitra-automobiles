@@ -27,6 +27,10 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
         adminPhoneAlias = phone(adminPhoneAlias);
     }
 
+    /**
+     * Writes a number from the settings the way that the store stores it. Empty when there is none. Calls
+     * Phone.normalise.
+     */
     private static String phone(String setting) {
         return setting == null || setting.isBlank() ? "" : Phone.normalise(setting);
     }
@@ -36,6 +40,7 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
     public record Business(String name, String phone, String email, String address) {}
 
     public record Google(String clientId, String clientSecret) {
+        /** Says whether Google login is set up. */
         public boolean enabled() {
             return !clientId.isBlank() && !clientSecret.isBlank();
         }
@@ -55,9 +60,11 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
             return !mode.equals("auto") ? mode : keyId.isBlank() ? "demo" : "razorpay";
         }
 
+        /** Says whether payments are pretend. */
         public boolean demo() {
             return mode.equals("demo");
         }
+        /** Says whether customers can pay. Calls demo. */
         public boolean ready() {
             return demo() || (!keyId.isBlank() && !keySecret.isBlank());
         }
@@ -67,6 +74,7 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
     public record Mail(String mode, String resendKey, String from, String gmailAddress, String gmailAppPassword, String gmailServer) {}
 
     public record Sms(String mode) {
+        /** Says whether text messages can be sent. */
         public boolean enabled() {
             return !mode.equals("none");
         }

@@ -10,6 +10,7 @@ record GmailAccount(String address, String appPassword) {
         appPassword = appPassword.replaceAll("\\s", "");
     }
 
+    /** Says whether both the address and the password are there. */
     boolean complete() {
         return !address.isEmpty() && !appPassword.isEmpty();
     }

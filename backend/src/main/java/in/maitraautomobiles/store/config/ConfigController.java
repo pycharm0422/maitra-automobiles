@@ -24,12 +24,16 @@ class ConfigController {
         this.testStore = environment.matchesProfiles("dev | test | qa");
     }
 
+    /** Answers that the server is running. The hosting service asks this. */
     @GetMapping("/health")
     Map<String, String> health() {
         return Map.of("status", "ok");
     }
 
-    /** The settings that the pages may know. Never add a secret here. */
+    /**
+     * The settings that the pages may know. Never add a secret here. Calls LoginWays.email, LoginWays.mobile and
+     * SocialLinks.all.
+     */
     @GetMapping("/config")
     Map<String, Object> config() {
         return Map.of("business", props.business(), "googleLogin", props.google().enabled() && ways.email(),

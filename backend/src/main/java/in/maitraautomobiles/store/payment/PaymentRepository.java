@@ -17,6 +17,7 @@ class PaymentRepository {
         this.db = db;
     }
 
+    /** Reads every payment with its booking, newest first. */
     List<Payment> findAll() {
         return db.sql("""
                 select p.payment_id, b.number as booking_number, b.customer_name, p.status, p.amount, p.method, p.error,
@@ -34,6 +35,7 @@ class PaymentRepository {
                 .query(Boolean.class).single();
     }
 
+    /** Stores a failed payment. A repeat of the same report changes nothing. */
     void addFailure(long bookingId, String paymentId, long amount, String method, String error) {
         db.sql("""
                 insert into payments (booking_id, payment_id, status, amount, method, error)

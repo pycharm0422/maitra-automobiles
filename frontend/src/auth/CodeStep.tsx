@@ -20,6 +20,7 @@ const BOXES: Record<Way, object> = {
   either: { type: "text", inputMode: "email", autoComplete: "username", autoCapitalize: "none", spellCheck: false, placeholder: "you@gmail.com or 98765 43210" },
 };
 
+/** The box for an email or mobile number. Calls tidyContact when the visitor leaves it. */
 export function ContactField({ way, value, change }: { way: Way; value: string; change: (v: string) => void }) {
   return <Field label={WAYS[way].label}>
     <input {...BOXES[way]} value={value} onChange={(e) => change(e.target.value)} onBlur={() => change(tidyContact(value))} required />
@@ -38,11 +39,13 @@ export function CodeStep({ way, send, finish, confirm, typed, children }: {
   const [contact, setContact] = typed ?? own;
   const [sent, setSent] = useState<{ to: string; testCode: string | null }>();
   const { busy, problem, setProblem, run } = useWork();
+  /** Asks the server to send a code. Calls tidyContact, then /api/auth/code. */
   const ask = (e: FormEvent) => {
     e.preventDefault();
     const to = tidyContact(contact);
     run(async () => setSent({ to, ...await api<{ testCode: string | null }>("POST", "/auth/code", { contact: to }) }));
   };
+  /** Passes the typed code to confirm, which the page gave. */
   const check = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const code = String(new FormData(e.currentTarget).get("code"));

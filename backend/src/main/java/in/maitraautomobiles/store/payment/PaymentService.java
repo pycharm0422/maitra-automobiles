@@ -23,7 +23,11 @@ class PaymentService {
         this.bookings = bookings;
     }
 
-    /** A retry uses the same order, so the company itself can refuse to take the money twice. */
+    /**
+     * A retry uses the same order, so the company itself can refuse to take the money twice. Calls
+     * BookingPayments.prepare, PaymentGateway.made, PaymentGateway.createOrder, BookingPayments.saveProviderOrder,
+     * PaymentGateway.mode and PaymentGateway.publicKey.
+     */
     Checkout start(Booking booking) {
         Booking b = bookings.prepare(booking);
         String orderId = b.providerOrderId();
@@ -38,6 +42,7 @@ class PaymentService {
     /**
      * Call this only for a payment that has been verified. The browser and the company both report each payment, so a
      * repeat changes nothing.
+     * Calls PaymentRepository.addSuccess and BookingPayments.confirm.
      */
     @Transactional
     public void succeeded(Booking booking, String paymentId, String method) {
@@ -46,7 +51,10 @@ class PaymentService {
         }
     }
 
-    /** Keeps a record of a failed try. The vehicles stay held, so the customer can try again. */
+    /**
+     * Keeps a record of a failed try. The vehicles stay held, so the customer can try again. Calls
+     * PaymentRepository.addFailure.
+     */
     void failed(Booking booking, String paymentId, String method, String reason) {
         payments.addFailure(booking.id(), paymentId, booking.depositTotal(), method, reason);
     }

@@ -20,6 +20,7 @@ class AdminSocialController {
         this.links = links;
     }
 
+    /** Saves the whole list of pages. */
     @PutMapping
     List<SocialLink> replace(@Valid @RequestBody Links in) {
         links.replace(in.links());

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 class SessionOpener {
     private final HttpSessionSecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
+    /** Logs the person in on this browser, by saving them in a session with their role. */
     void open(AppUser user, HttpServletRequest request, HttpServletResponse response) {
         // A new session id stops anyone who knew the old one from sharing the login.
         if (request.getSession(false) != null) {

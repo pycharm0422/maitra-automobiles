@@ -5,12 +5,14 @@ import { Problem, VehiclePicture, useTitle } from "../components";
 import { fullName, rupees } from "../format";
 import { useStore } from "../store";
 
+/** The page with the vehicles that the customer wants to book. */
 export function Cart() {
   useTitle("Cart");
   const { cart, setCart } = useStore();
   const [problem, setProblem] = useState("");
   const soldOut = cart.some((v) => v.stock < 1);
 
+  /** Takes a vehicle out of the cart through the API. */
   async function remove(v: Vehicle) {
     setProblem("");
     try {
@@ -48,6 +50,7 @@ export function Cart() {
   );
 }
 
+/** The box with the full price, the amount to pay now and the balance. */
 export function Summary({ items, paid, children }: { items: { price: number; deposit: number }[]; paid?: boolean; children?: React.ReactNode }) {
   const price = items.reduce((n, v) => n + v.price, 0);
   const deposit = items.reduce((n, v) => n + v.deposit, 0);

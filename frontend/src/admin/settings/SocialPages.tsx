@@ -5,6 +5,7 @@ import { useStore, useWork } from "../../store";
 
 const USUAL = ["Facebook", "Instagram"];
 
+/** The part of the Settings page for the business's pages elsewhere. */
 export function SocialPages() {
   const { config } = useStore();
   return <section>
@@ -14,6 +15,7 @@ export function SocialPages() {
   </section>;
 }
 
+/** The form with one row for each page. It starts from what is saved. */
 function Rows({ saved }: { saved: SocialLink[] }) {
   const { loadConfig } = useStore();
   const { busy, problem, run } = useWork();
@@ -21,7 +23,9 @@ function Rows({ saved }: { saved: SocialLink[] }) {
   const [rows, setRows] = useState(() => [...USUAL.filter((n) => !saved.some((l) => l.name === n)).map((name) => ({ name, url: "" })), ...saved]
     .sort((a, b) => order(a.name) - order(b.name)).map((l, key) => ({ ...l, key })));
   const [done, setDone] = useState(false);
+  /** Changes what is typed in one row. */
   const edit = (key: number, change: Partial<SocialLink>) => { setDone(false); setRows(rows.map((r) => (r.key === key ? { ...r, ...change } : r))); };
+  /** Saves the rows that have a link through the API. Calls loadConfig so that the contact page changes too. */
   const save = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
@@ -43,4 +47,5 @@ function Rows({ saved }: { saved: SocialLink[] }) {
   </form>;
 }
 
+/** Puts Facebook and Instagram before the pages that the admin added. */
 const order = (name: string) => { const i = USUAL.indexOf(name); return i < 0 ? USUAL.length : i; };

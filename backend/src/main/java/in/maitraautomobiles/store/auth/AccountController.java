@@ -37,7 +37,7 @@ class AccountController {
         this.sessions = sessions;
     }
 
-    /** Answers "no content" for a visitor who is not logged in. */
+    /** Answers "no content" for a visitor who is not logged in. Calls UserRepository.get and view. */
     @GetMapping("/me")
     ResponseEntity<Me> me(@AuthenticationPrincipal AppUser user) {
         if (user == null) {
@@ -47,13 +47,17 @@ class AccountController {
         return ResponseEntity.ok(view(users.get(user.id())));
     }
 
+    /** Saves a new name for the logged-in person. Calls AccountService.rename and reopen. */
     @PutMapping("/account/name")
     Me rename(@Valid @RequestBody NameInput in, @AuthenticationPrincipal AppUser user, HttpServletRequest request,
               HttpServletResponse response) {
         return reopen(accounts.rename(user.id(), in.name()), request, response);
     }
 
-    /** Adds or replaces the email or mobile number, once a code has shown that it belongs to this person. */
+    /**
+     * Adds or replaces the email or mobile number, once a code has shown that it belongs to this person. Calls
+     * ContactReader.read, LoginCodeService.verify, AccountService.addContact and reopen.
+     */
     @PutMapping("/account/contact")
     Me addContact(@Valid @RequestBody ContactCode in, @AuthenticationPrincipal AppUser user, HttpServletRequest request,
                   HttpServletResponse response) {
@@ -62,12 +66,15 @@ class AccountController {
         return reopen(accounts.addContact(user.id(), contact), request, response);
     }
 
-    /** The session holds a copy of the account, so a change needs a fresh one. */
+    /** The session holds a copy of the account, so a change needs a fresh one. Calls SessionOpener.open and view. */
     private Me reopen(AppUser changed, HttpServletRequest request, HttpServletResponse response) {
         sessions.open(changed, request, response);
         return view(changed);
     }
 
+    /**
+     * Turns an account into what the page may see. Calls UserRepository.hasPassword and UserRepository.isFirstLogin.
+     */
     private Me view(AppUser user) {
         return new Me(user.email(), user.phone(), user.name() == null ? "" : user.name(), user.admin(),
                 users.hasPassword(user.id()), users.isFirstLogin(user.id()));

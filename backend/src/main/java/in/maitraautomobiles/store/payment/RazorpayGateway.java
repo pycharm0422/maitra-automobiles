@@ -35,16 +35,19 @@ class RazorpayGateway implements PaymentGateway {
         }
     }
 
+    /** Gives the name of Razorpay's payment window. */
     @Override
     public String mode() {
         return "razorpay";
     }
 
+    /** Gives the key id, which browsers may see. */
     @Override
     public String publicKey() {
         return settings.keyId();
     }
 
+    /** Asks Razorpay for an order by calling its web address. The amount goes there in paise. */
     @Override
     public String createOrder(String bookingNumber, long rupees) {
         if (!settings.ready()) {
@@ -67,6 +70,7 @@ class RazorpayGateway implements PaymentGateway {
         }
     }
 
+    /** Recognises the ids that Razorpay gives to its orders. */
     @Override
     public boolean made(String orderId) {
         return orderId.startsWith("order_");

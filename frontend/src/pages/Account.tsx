@@ -6,6 +6,7 @@ import { Field, Problem, useTitle } from "../components";
 import { tidyContact } from "../format";
 import { afterLogin, useStore, useWork } from "../store";
 
+/** The page with the customer's name, contacts and password. */
 export function Account() {
   useTitle("My account");
   const { me, config, refresh, logout } = useStore();
@@ -13,6 +14,7 @@ export function Account() {
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   if (!me) return null;
+  /** Saves the name through the API. Calls refresh so that the whole store knows it. */
   const rename = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const name = new FormData(e.currentTarget).get("name");

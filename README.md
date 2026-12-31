@@ -174,6 +174,9 @@ there. They are off for people whose phone or computer is set to reduce motion. 
 The logo is in `frontend/src/Logo.tsx`. The large photos on the home page and in the pop-up are in `frontend/src/photos/`, and
 the photos of the samples are in `backend/src/main/resources/samples/`. All of them come from Ola's website.
 
+Every function has a comment that says what it does and which other functions it calls. Keep it up to date when you change
+the function. Constructors that only store what Spring gives them have none.
+
 ## Putting the store online
 
 `render.yaml` describes the live store for [Render](https://render.com): a server and a PostgreSQL database in Singapore. In
@@ -230,16 +233,20 @@ In the Razorpay dashboard:
 ### Booking for a customer
 
 Under Admin > Payment requests, an admin enters a customer's name, mobile number, vehicle, amount and payment type (UPI,
-card, or net banking and wallets). An email is optional. The store then makes a secret payment link, which the customer opens
-without logging in. The admin can:
+card, or net banking and wallets). An email is optional. The vehicle leaves the stock for 24 hours, and stays out once it is
+paid. The customer can then pay in one of these ways:
 
-- show the QR code of the link, for the customer's phone camera;
-- take the payment on the same screen. On a computer, Razorpay's window shows a UPI QR code that any UPI app can scan;
-- send the link on WhatsApp. This opens WhatsApp with the message ready, and the admin presses Send. Sending without that
-  needs the paid WhatsApp Business API;
-- send the link by email. The first email goes out by itself.
+- **In the showroom,** by scanning the QR code with their phone's camera, or on the admin's screen. On a computer, Razorpay's
+  window shows a UPI QR code that any UPI app can scan. This needs no login. The payment registers the customer, or joins the
+  booking to the account that already has their number or email.
+- **Through a link in an email or WhatsApp message.** The link carries a one-time code (OTP), which the message also shows.
+  Opening the link registers the customer if they are new, logs them in and shows their booking, where they pay. The link and
+  its code work once, for 10 minutes. The admin can send a new one at any time, and that ends the earlier one. The first email
+  goes out by itself. WhatsApp opens with the message ready and the admin presses Send, because sending without that needs
+  the paid WhatsApp Business API.
 
-The vehicle leaves the stock for 24 hours when the request is made, and stays out once it is paid. The payment registers the
-customer with the name, number and email, or joins the booking to the account that has that number or email. An admin's own number
-or email is refused, because the customer would become an admin. The link works on the customer's phone only if the store
-is reachable from the internet, so not on `localhost` or a private codespace port.
+A link logs the customer in to the account of the contact that it was sent to. A wrong email typed by an admin can therefore
+never open the account of the customer's number. An admin's own number or email is refused.
+
+The links work on the customer's phone only if the store is reachable from the internet, so not on `localhost` or a private
+codespace port. In development the code is always `123456`.

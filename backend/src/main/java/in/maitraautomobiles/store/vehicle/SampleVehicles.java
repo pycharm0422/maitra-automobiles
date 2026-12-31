@@ -33,7 +33,11 @@ class SampleVehicles implements ApplicationRunner {
         this.photos = photos;
     }
 
-    /** Each one is added once, so a sample that an admin has changed or deleted does not come back. */
+    /**
+     * Each one is added once, so a sample that an admin has changed or deleted does not come back. Calls
+     * VehicleRepository.findOldSamples, VehicleService.delete, samples, VehicleRepository.everHad,
+     * VehicleService.create and PhotoService.add.
+     */
     @Override
     public void run(ApplicationArguments args) throws IOException {
         repository.findOldSamples().forEach(vehicles::delete);
@@ -45,6 +49,7 @@ class SampleVehicles implements ApplicationRunner {
         }
     }
 
+    /** Lists the ten samples. Calls sample. */
     private static List<Sample> samples() {
         return List.of(
                 sample(SCOOTER, "S1 X+ 4 kWh", "Everyday rides, long range", 110000, "Passion red", 242, 125, "4", 5, "s1-x-plus-red",
@@ -69,6 +74,7 @@ class SampleVehicles implements ApplicationRunner {
                         "The Roadster X+ with the 9.1 kWh battery, an 11 kW motor, a front disc brake and brake by wire."));
     }
 
+    /** Makes one sample. Everything that all of them share is filled in here. */
     private static Sample sample(String category, String name, String tagline, long price, String colour, int rangeKm,
                                  int topSpeed, String batteryKwh, int stock, String photo, String description) {
         return new Sample(new VehicleInput(name, "Ola", tagline, category, 2026, 0, colour,

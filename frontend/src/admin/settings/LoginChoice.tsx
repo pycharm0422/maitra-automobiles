@@ -11,6 +11,7 @@ export function LoginChoice({ value, change }: { value: LoginWays; change: (s: A
   const { config, loadConfig } = useStore();
   const { busy, problem, run } = useWork();
   const [saved, setSaved] = useState(false);
+  /** Saves the choice through the API. Calls loadConfig so that the login window changes too. */
   const choose = (loginWays: LoginWays) => {
     setSaved(false);
     run(async () => {

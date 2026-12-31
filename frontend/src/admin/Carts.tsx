@@ -4,6 +4,7 @@ import { dateTime } from "../format";
 import { useLoad } from "../store";
 import { Table } from "./Table";
 
+/** How many people have each vehicle in their cart. Loads it from /api/admin/carts. */
 export function Carts() {
   const { data, error } = useLoad(() => get<{ vehicleId: number; vehicleName: string; stock: number; people: number; lastAdded: string | null }[]>("/admin/carts"));
   if (error) return <Problem>{error}</Problem>;

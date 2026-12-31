@@ -15,10 +15,15 @@ class PhotoService {
         this.vehicles = vehicles;
     }
 
+    /** Gives one photo. Throws when it does not exist. Calls PhotoStore.find. */
     PhotoStore.Photo get(long id) {
         return photos.find(id).orElseThrow(() -> ApiException.notFound("This photo"));
     }
 
+    /**
+     * Adds a photo, unless the vehicle has the most it can have. Calls VehicleCatalog.get, PhotoStore.countFor,
+     * ImageType.of and PhotoStore.add.
+     */
     Vehicle add(long vehicleId, byte[] data) {
         vehicles.get(vehicleId);
         if (photos.countFor(vehicleId) >= MAX_PHOTOS) {
@@ -28,6 +33,7 @@ class PhotoService {
         return vehicles.get(vehicleId);
     }
 
+    /** Deletes a photo and gives the changed vehicle. Calls PhotoStore.remove and VehicleCatalog.get. */
     Vehicle remove(long vehicleId, long photoId) {
         photos.remove(vehicleId, photoId);
         return vehicles.get(vehicleId);

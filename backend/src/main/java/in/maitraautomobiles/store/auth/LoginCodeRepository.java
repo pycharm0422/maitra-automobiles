@@ -14,16 +14,19 @@ class LoginCodeRepository {
         this.db = db;
     }
 
+    /** Counts the codes made for a contact in the last seconds. */
     long sentTo(String contact, int withinSeconds) {
         return db.sql("select count(*) from login_codes where contact = ? and created_at > now() - make_interval(secs => ?)")
                 .params(contact, withinSeconds).query(Long.class).single();
     }
 
+    /** Counts the codes asked for from one internet address in the last seconds. */
     long sentFromIp(String ip, int withinSeconds) {
         return db.sql("select count(*) from login_codes where ip = ? and created_at > now() - make_interval(secs => ?)")
                 .params(ip, withinSeconds).query(Long.class).single();
     }
 
+    /** Stores the hash of a new code, which works for 10 minutes. Returns its id. */
     long add(String contact, String codeHash, String ip) {
         return db.sql("""
                 insert into login_codes (contact, code_hash, ip, expires_at)
@@ -46,10 +49,12 @@ class LoginCodeRepository {
         return db.sql("update login_codes set used_at = now() where id = ? and used_at is null").param(id).update() == 1;
     }
 
+    /** Deletes a code that could not be sent. */
     void delete(long id) {
         db.sql("delete from login_codes where id = ?").param(id).update();
     }
 
+    /** Deletes the codes of earlier days. */
     void deleteOld() {
         db.sql("delete from login_codes where created_at < now() - interval '1 day'").update();
     }

@@ -6,6 +6,7 @@ import { useLoad } from "../store";
 import { shrink } from "./shrink";
 import { Table } from "./Table";
 
+/** The table of vehicles, or the form while one is being added or changed. */
 export function AdminVehicles() {
   const { data, error, setData, reload } = useLoad(() => get<Vehicle[]>("/vehicles"));
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
@@ -14,6 +15,7 @@ export function AdminVehicles() {
   if (!data) return <Waiting />;
   if (editing) return <VehicleForm vehicle={editing === "new" ? null : editing} close={() => { setEditing(null); reload(); }} created={setEditing} />;
 
+  /** Deletes a vehicle through the API, after a question, and takes it out of the table. */
   async function remove(v: Vehicle) {
     if (!confirm(`Delete ${fullName(v)}? Customers will no longer see it. Past bookings stay.`)) return;
     setProblem("");
@@ -40,14 +42,17 @@ export function AdminVehicles() {
   </>;
 }
 
+/** Turns the text of a box into a number, or null when the box is empty. */
 const optional = (text: string) => (text ? +text : null);
 
+/** The form for one vehicle and its photos. Photos need a saved vehicle first. */
 function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; close: () => void; created: (v: Vehicle) => void }) {
   const [current, setCurrent] = useState(vehicle);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [saved, setSaved] = useState(false);
 
+  /** Does one piece of work while the buttons are off, and shows its error. */
   async function run(work: () => Promise<void>) {
     setBusy(true);
     setProblem("");
@@ -59,6 +64,7 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
     }
     setBusy(false);
   }
+  /** Adds or changes the vehicle through the API. Calls run, and optional for the boxes that may be empty. */
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -71,6 +77,7 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
       setSaved(true);
     });
   }
+  /** Adds the chosen photos one by one through the API. Calls run, and shrink to make each photo smaller first. */
   function upload(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
@@ -129,6 +136,7 @@ function VehicleForm({ vehicle, close, created }: { vehicle: Vehicle | null; clo
   );
 }
 
+/** A list to choose one value from, with its label. */
 function Pick({ label, name, options, value }: { label: string; name: string; options: Record<string, string>; value?: string }) {
   return <Field label={label}><select name={name} defaultValue={value}>{Object.entries(options).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>;
 }

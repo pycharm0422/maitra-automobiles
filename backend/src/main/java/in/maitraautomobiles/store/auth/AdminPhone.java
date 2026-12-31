@@ -19,7 +19,7 @@ class AdminPhone {
         this.alias = props.adminPhoneAlias();
     }
 
-    /** Empty when no number has been set. */
+    /** Empty when no number has been set. Calls StoreSettings.find. */
     String current() {
         return settings.find(SETTING).orElse(starting);
     }
@@ -29,11 +29,15 @@ class AdminPhone {
         return !alias.isEmpty() && number.equals(alias) ? starting : number;
     }
 
-    /** The settings can hold a made-up number, which must be able to log in although no real phone has it. */
+    /**
+     * The settings can hold a made-up number, which must be able to log in although no real phone has it. Calls
+     * current.
+     */
     boolean allows(String number) {
         return !number.isEmpty() && (number.equals(starting) || number.equals(current()));
     }
 
+    /** Stores the new admin number. Calls StoreSettings.save. */
     void change(String number) {
         settings.save(SETTING, number);
     }

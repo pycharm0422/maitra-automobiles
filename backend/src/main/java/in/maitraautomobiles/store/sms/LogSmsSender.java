@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 class LogSmsSender implements SmsSender {
     private static final Logger log = LoggerFactory.getLogger(LogSmsSender.class);
 
+    /** Prints the text message in the log. */
     @Override
     public void send(String phone, String text) {
         log.info("SMS to {}\n{}", phone, text);

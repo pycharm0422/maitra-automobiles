@@ -19,6 +19,7 @@ const SECTIONS: Record<string, [string, ComponentType]> = {
   settings: ["Settings", Settings],
 };
 
+/** The dashboard. It shows the section that the address names, from the list above. */
 export default function Admin() {
   const { section = "overview" } = useParams();
   const [title, Section] = SECTIONS[section] ?? SECTIONS.overview;

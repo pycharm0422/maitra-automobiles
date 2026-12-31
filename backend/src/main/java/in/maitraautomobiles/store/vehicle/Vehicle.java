@@ -8,6 +8,7 @@ public record Vehicle(long id, String name, String brand, String tagline, String
                       int kmDriven, String colour, String description, long price, long deposit,
                       int stock, List<Long> imageIds, Integer rangeKm, Integer topSpeed, BigDecimal batteryKwh,
                       BigDecimal chargeHours) {
+    /** Gives the brand and the model together. */
     public String fullName() {
         return brand + " " + name;
     }

@@ -11,6 +11,7 @@ export function Gmail() {
   const { busy, problem, run } = useWork();
   const [open, setOpen] = useState(false);
   const [news, setNews] = useState("");
+  /** Sends the account to the server, which tests it and then saves it. */
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
@@ -22,6 +23,7 @@ export function Gmail() {
       setNews(`Saved. We sent a test email to ${saved.address}, so please check that inbox.`);
     });
   };
+  /** Removes the account through the API. */
   const stop = () => run(async () => { setData(await api<EmailSettings>("DELETE", "/admin/settings/email")); setNews("Removed."); });
   return <section>
     <h2>Email</h2>

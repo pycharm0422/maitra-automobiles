@@ -34,12 +34,17 @@ class AdminSettingsController {
         this.users = users;
     }
 
+    /** Gives the admin number and the login choice to the Settings page. Calls LoginWays.choice. */
     @GetMapping
     Settings settings() {
         return new Settings(adminPhone.current(), ways.choice());
     }
 
-    /** The code goes to the new number, so a typing mistake cannot hand the dashboard to a stranger. */
+    /**
+     * The code goes to the new number, so a typing mistake cannot hand the dashboard to a stranger. Calls
+     * ContactReader.read, AccountService.requireMobile, LoginCodeService.verify, AccountService.changeAdminPhone and
+     * settings.
+     */
     @PutMapping("/admin-phone")
     Settings changeAdminPhone(@Valid @RequestBody ContactCode in) {
         Contact contact = contacts.read(in.contact());
@@ -49,6 +54,10 @@ class AdminSettingsController {
         return settings();
     }
 
+    /**
+     * Saves whether people log in by email, mobile number or both. Calls UserRepository.get, LoginWays.change and
+     * settings.
+     */
     @PutMapping("/login-ways")
     Settings changeLoginWays(@Valid @RequestBody WaysInput in, @AuthenticationPrincipal AppUser admin) {
         ways.change(in.loginWays(), users.get(admin.id()));

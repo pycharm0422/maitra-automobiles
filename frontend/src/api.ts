@@ -36,6 +36,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+/** Reads the token that the server wants back with every change. It proves that the request comes from our own page. */
 function csrfToken() {
   return document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="))?.slice("XSRF-TOKEN=".length);
 }
@@ -43,6 +44,7 @@ function csrfToken() {
 /** A page that waits longer than this for the server is told that it did not answer. */
 const PATIENCE = 20_000;
 
+/** Calls the server and gives its answer. Calls csrfToken for changes. Throws an ApiError with a message that can be shown. */
 export async function api<T = void>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (method !== "GET") {
@@ -84,5 +86,7 @@ export async function untilAnswered<T>(ask: () => Promise<T>, silent: (yes: bool
   }
 }
 
+/** Reads something from the server. Calls api. */
 export const get = <T,>(path: string) => api<T>("GET", path);
+/** Gives the text to show for any error. */
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");

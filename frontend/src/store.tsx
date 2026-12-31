@@ -27,8 +27,10 @@ interface Store {
 }
 
 const Context = createContext<Store>(null!);
+/** Gives any component what the whole store shares, such as the visitor and the cart. */
 export const useStore = () => useContext(Context);
 
+/** Keeps what the whole store shares, and loads it when the website opens. */
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [me, setMe] = useState<Me | null>();
@@ -41,6 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [news, announce] = useState("");
 
   const loading = useRef(false);
+  /** Reads the vehicles again. Calls untilAnswered, so a server that is still starting is asked again. */
   const loadVehicles = useCallback(() => {
     if (loading.current) return;
     loading.current = true;
@@ -48,21 +51,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     untilAnswered(() => get<Vehicle[]>("/vehicles"), setSilent)
       .then(setVehicles, (e) => setVehiclesError(message(e))).finally(() => { loading.current = false; });
   }, []);
+  /** Reads again who is logged in and what is in their cart. Calls untilAnswered. */
   const refresh = useCallback(async () => {
     const user = await untilAnswered(() => get<Me | null>("/me"), setSilent).catch(() => null);
     setCart(user ? await get<Vehicle[]>("/cart").catch(() => []) : []);
     setMe(user);
   }, []);
+  /** Reads the store's settings again, such as the login ways and social pages. Calls untilAnswered. */
   const loadConfig = useCallback(() => untilAnswered(() => get<Config>("/config"), setSilent).then(setConfig, () => {}), []);
 
   const [askingLogin, setAskingLogin] = useState(false);
+  /** Remembers where the visitor was going and opens the login window. Calls afterLogin.set and refresh first. */
   const askLogin = useCallback(async (next: string, vehicleId?: number) => {
     afterLogin.set(next, vehicleId);
     // The visitor may have logged in on another tab since this page was opened. A slow server must not delay the window.
     await Promise.race([refresh(), new Promise((r) => setTimeout(r, 1000))]);
     setAskingLogin(true);
   }, [refresh]);
+  /** Closes the login window. */
   const closeLogin = useCallback(() => setAskingLogin(false), []);
+  /** Ends the session on the server and forgets the visitor and the cart here. */
   const logout = useCallback(async () => {
     await api("POST", "/auth/logout");
     setMe(null);
@@ -97,6 +105,7 @@ export function useLoad<T>(load: () => Promise<T>, key: unknown = null) {
 export function useWork() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  /** Does one piece of work, and keeps its error message for the form. */
   const run = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
     setProblem("");

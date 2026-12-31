@@ -12,6 +12,7 @@ public record AppUser(long id, String email, String phone, String name, String r
         return String.valueOf(id);
     }
 
+    /** Says whether this person had the admin role when they logged in. */
     public boolean admin() {
         return role.equals("ADMIN");
     }

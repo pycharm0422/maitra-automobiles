@@ -4,6 +4,7 @@ import { dateTime, rupees } from "../format";
 import { useLoad } from "../store";
 import { Table } from "./Table";
 
+/** Every payment, including the failed ones. Loads them from /api/admin/payments. */
 export function Payments() {
   const { data, error } = useLoad(() => get<{ paymentId: string; bookingNumber: string; customerName: string; status: string; amount: number; method: string | null; error: string | null; createdAt: string }[]>("/admin/payments"));
   if (error) return <Problem>{error}</Problem>;

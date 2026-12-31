@@ -39,26 +39,37 @@ class RazorpayController {
         this.signatures = signatures;
     }
 
+    /**
+     * Handles a payment that Razorpay's window reports for a logged-in customer. Calls BookingService.ofCustomer and
+     * accept.
+     */
     @PostMapping("/api/bookings/{number}/payment")
     void succeeded(@PathVariable String number, @Valid @RequestBody Success in, @AuthenticationPrincipal AppUser user) {
         accept(bookings.ofCustomer(user.id(), number), in);
     }
 
+    /** Does the same for the page behind a QR code, which has no login. Calls PaymentRequests.byToken and accept. */
     @PostMapping("/api/pay/{token}/payment")
     void requestSucceeded(@PathVariable String token, @Valid @RequestBody Success in) {
         accept(requests.byToken(token), in);
     }
 
+    /** Handles a failed try of a logged-in customer. Calls BookingService.ofCustomer and note. */
     @PostMapping("/api/bookings/{number}/payment-failed")
     void failed(@PathVariable String number, @Valid @RequestBody Failure in, @AuthenticationPrincipal AppUser user) {
         note(bookings.ofCustomer(user.id(), number), in);
     }
 
+    /** Does the same for the page behind a QR code. Calls PaymentRequests.byToken and note. */
     @PostMapping("/api/pay/{token}/payment-failed")
     void requestFailed(@PathVariable String token, @Valid @RequestBody Failure in) {
         note(requests.byToken(token), in);
     }
 
+    /**
+     * Confirms the payment, but only when Razorpay's signature is right. Calls RazorpaySignatures.validPayment and
+     * PaymentService.succeeded.
+     */
     private void accept(Booking b, Success in) {
         if (!signatures.validPayment(b.providerOrderId(), in.paymentId(), in.signature())) {
             log.warn("Rejected a payment with a wrong signature for {}", b.number());
@@ -67,6 +78,7 @@ class RazorpayController {
         payments.succeeded(b, in.paymentId(), null);
     }
 
+    /** Records a failed try, unless the booking has been paid meanwhile. Calls PaymentService.failed. */
     private void note(Booking b, Failure in) {
         if (!b.paid()) {
             payments.failed(b, in.paymentId(), null, in.reason());

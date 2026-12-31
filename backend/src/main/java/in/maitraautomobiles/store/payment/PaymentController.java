@@ -33,12 +33,16 @@ class PaymentController {
         this.requests = requests;
     }
 
+    /** Starts a payment for a logged-in customer. Calls BookingService.ofCustomer and PaymentService.start. */
     @PostMapping("/api/bookings/{number}/pay")
     PaymentService.Checkout start(@PathVariable String number, @AuthenticationPrincipal AppUser user) {
         return payments.start(bookings.ofCustomer(user.id(), number));
     }
 
-    /** The page behind the link that an admin sent. It needs no login, so it shows no phone number or email. */
+    /**
+     * The page behind the link that an admin sent. It needs no login, so it shows no phone number or email. Calls
+     * PaymentRequests.byToken and BookingService.itemsOf.
+     */
     @GetMapping("/api/pay/{token}")
     PayView request(@PathVariable String token) {
         Booking b = requests.byToken(token);
@@ -46,11 +50,16 @@ class PaymentController {
                 b.payMethod(), b.paidAt());
     }
 
+    /**
+     * Starts a payment from the page behind a QR code, which has no login. Calls PaymentRequests.byToken and
+     * PaymentService.start.
+     */
     @PostMapping("/api/pay/{token}/pay")
     PaymentService.Checkout startRequest(@PathVariable String token) {
         return payments.start(requests.byToken(token));
     }
 
+    /** Gives every payment to the dashboard, including the failed ones. Calls PaymentRepository.findAll. */
     @GetMapping("/api/admin/payments")
     List<PaymentRepository.Payment> all() {
         return history.findAll();

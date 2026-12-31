@@ -7,6 +7,7 @@ import { useStore } from "../store";
 /** Marks a business decision that only the owner can make. None may remain when the store opens. */
 const Todo = ({ children }: { children: ReactNode }) => <mark>To confirm: {children}</mark>;
 
+/** The pages about the business and its rules. The address says which one to show. */
 export function PolicyPage() {
   const { page = "" } = useParams();
   const { config } = useStore();

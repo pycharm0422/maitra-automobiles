@@ -13,16 +13,19 @@ public class StoreSettings {
         this.db = db;
     }
 
+    /** Reads a setting. Empty when no admin has changed it. */
     public Optional<String> find(String name) {
         return db.sql("select value from store_settings where name = ?").param(name).query(String.class).optional();
     }
 
+    /** Stores a setting in place of the earlier one. */
     public void save(String name, String value) {
         db.sql("""
                 insert into store_settings (name, value) values (?, ?)
                 on conflict (name) do update set value = excluded.value""").params(name, value).update();
     }
 
+    /** Deletes a setting, so its default counts again. */
     public void remove(String name) {
         db.sql("delete from store_settings where name = ?").param(name).update();
     }

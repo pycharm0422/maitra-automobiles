@@ -16,6 +16,7 @@ class JdbcVehicleStock implements VehicleStock {
         this.db = db;
     }
 
+    /** Checks that every vehicle is in stock, then takes one of each. Calls lock and change. */
     @Override
     public boolean takeOneOfEach(Collection<Long> vehicleIds) {
         List<Integer> available = lock(vehicleIds);
@@ -26,6 +27,7 @@ class JdbcVehicleStock implements VehicleStock {
         return true;
     }
 
+    /** Puts one of each back in stock. Calls lock and change. */
     @Override
     public void giveBackOneOfEach(Collection<Long> vehicleIds) {
         lock(vehicleIds);
@@ -44,6 +46,7 @@ class JdbcVehicleStock implements VehicleStock {
                 .param("ids", vehicleIds).query(Integer.class).list();
     }
 
+    /** Adds to the stock of these vehicles, or takes away when the number is negative. */
     private void change(Collection<Long> vehicleIds, int by) {
         db.sql("update vehicles set stock = stock + :by where id in (:ids)")
                 .param("by", by).param("ids", vehicleIds).update();

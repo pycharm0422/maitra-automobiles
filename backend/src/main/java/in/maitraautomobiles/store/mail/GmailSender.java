@@ -20,6 +20,7 @@ class GmailSender {
         this.senderName = props.business().name();
     }
 
+    /** Sends one email from this account, through Spring's mail client. */
     void send(GmailAccount from, String to, String subject, String text) {
         String protocol = server.getScheme();
         var gmail = new JavaMailSenderImpl();

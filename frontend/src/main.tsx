@@ -21,6 +21,7 @@ import { Cart } from "./pages/Cart";
 import { CheckoutPage } from "./pages/Checkout";
 import { BookingPage, Bookings } from "./pages/Bookings";
 import { PayPage } from "./pages/Pay";
+import { PayLinkPage } from "./pages/PayLink";
 import { PolicyPage } from "./pages/Policies";
 
 // Customers never download the dashboard.
@@ -28,6 +29,7 @@ const Admin = lazy(() => import("./admin/Admin"));
 
 const LISTS = ["/", "/scooters", "/bikes"];
 
+/** What every page has around it: the header, messages, windows and footer. Calls loadVehicles when a list of vehicles opens. */
 function Layout() {
   const { config, loadVehicles, silent } = useStore();
   const { pathname } = useLocation();
@@ -65,6 +67,7 @@ function Layout() {
   );
 }
 
+/** Lets only logged-in people see a page, or only admins. Calls afterLogin.set, so that they come back here after the login page. */
 function LoggedIn({ admin, children }: { admin?: boolean; children: ReactNode }) {
   const { me } = useStore();
   const { pathname } = useLocation();
@@ -79,6 +82,7 @@ function LoggedIn({ admin, children }: { admin?: boolean; children: ReactNode })
   return children;
 }
 
+/** The page for an address that does not exist. */
 function NotFound() {
   useTitle("Page not found");
   return <section className="narrow"><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link className="button" to="/">See all vehicles</Link></section>;
@@ -104,6 +108,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="bookings" element={<LoggedIn><Bookings /></LoggedIn>} />
             <Route path="bookings/:number" element={<LoggedIn><BookingPage /></LoggedIn>} />
             <Route path="pay/:token" element={<PayPage />} />
+            <Route path="pay-link/:token" element={<PayLinkPage />} />
             <Route path="pages/:page" element={<PolicyPage />} />
             <Route path="admin/:section?" element={<LoggedIn admin><Suspense fallback={<Waiting />}><Admin /></Suspense></LoggedIn>} />
             <Route path="*" element={<NotFound />} />

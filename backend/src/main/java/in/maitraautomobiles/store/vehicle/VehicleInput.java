@@ -27,6 +27,7 @@ record VehicleInput(
         @Positive(message = "Check the battery size.") @DecimalMax(value = "999", message = "Check the battery size.") BigDecimal batteryKwh,
         @Positive(message = "Check the charging time.") @DecimalMax(value = "99", message = "Check the charging time.") BigDecimal chargeHours) {
 
+    /** Checks the deposit against the price. Spring calls it when it validates the form. */
     @AssertTrue(message = "The booking deposit cannot be more than the price.")
     boolean isDepositWithinPrice() {
         return deposit <= price;

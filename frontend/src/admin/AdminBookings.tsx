@@ -10,6 +10,7 @@ interface AdminBooking {
   state: string | null; pincode: string | null; items: Item[]; priceTotal: number; depositTotal: number; attention: string | null; createdAt: string;
 }
 
+/** The table of bookings. Loads them from /api/admin/bookings. */
 export function AdminBookings() {
   const { data, error, setData } = useLoad(() => get<AdminBooking[]>("/admin/bookings"));
   const [paidOnly, setPaidOnly] = useState(true);
@@ -18,6 +19,7 @@ export function AdminBookings() {
   if (!data) return <Waiting />;
   const shown = data.filter((b) => !paidOnly || !["PENDING_PAYMENT", "EXPIRED"].includes(b.status));
 
+  /** Waits for a change to one booking and puts the result in the table, or shows the error. */
   async function save(work: Promise<AdminBooking>) {
     setProblem("");
     try {
@@ -27,6 +29,7 @@ export function AdminBookings() {
       setProblem(message(e));
     }
   }
+  /** Changes the status of a booking through the API, after a question when it is a cancellation. Calls save. */
   function change(b: AdminBooking, status: string) {
     if (status === "CANCELLED" && !confirm(`Cancel ${b.number}? The vehicle goes back on sale. Refund the deposit in Razorpay yourself.`)) return;
     save(api<AdminBooking>("PUT", `/admin/bookings/${b.number}/status`, { status }));

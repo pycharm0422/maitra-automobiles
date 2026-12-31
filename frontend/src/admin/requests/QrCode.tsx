@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { encode } from "uqr";
 
+/** Draws a text as a QR code. Calls encode from the uqr library, and draws one square for each dark dot. */
 export function QrCode({ text, label }: { text: string; label: string }) {
   const { size, path } = useMemo(() => {
     const { size, data } = encode(text, { border: 2 });

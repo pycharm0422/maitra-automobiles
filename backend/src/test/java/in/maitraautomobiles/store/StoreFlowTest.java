@@ -844,9 +844,6 @@ class StoreFlowTest {
         assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(1);
         assertThat(db.sql("select hold_expires_at > now() + interval '23 hours' from bookings").query(Boolean.class).single()).isTrue();
 
-        assertThat(admin.post("/api/admin/requests/" + number + "/email", "").status()).isEqualTo(200);
-        verify(mail).send(eq("ravi@example.com"), contains("25,000"), contains("/pay/" + token));
-
         Reply page = new Browser().get("/api/pay/" + token);
         assertThat(page.body().path("depositTotal").asLong()).isEqualTo(25000);
         assertThat(page.text()).doesNotContain("9876543210", "ravi@example.com");
@@ -895,7 +892,7 @@ class StoreFlowTest {
 
         JsonNode request = ask(admin, scooter, "9876543210", "", 5000).body();
         assertThat(ask(admin, scooter, "9876543211", "", 5000).status()).isEqualTo(409);
-        assertThat(admin.post("/api/admin/requests/" + request.path("number").asString() + "/email", "").status()).isEqualTo(400);
+        assertThat(admin.post("/api/admin/requests/" + request.path("number").asString() + "/send", "{\"via\":\"EMAIL\"}").status()).isEqualTo(400);
         assertThat(admin.call("DELETE", "/api/admin/requests/" + request.path("number").asString(), "").status()).isEqualTo(200);
         assertThat(stock(scooter)).isEqualTo(1);
         assertThat(new Browser().post("/api/pay/" + request.path("payToken").asString() + "/pay", "").status()).isEqualTo(409);
@@ -903,5 +900,110 @@ class StoreFlowTest {
         Browser customer = new Browser().login("asha@example.com");
         assertThat(ask(customer, scooter, "9876543210", "", 5000).status()).isEqualTo(403);
         assertThat(customer.get("/api/admin/requests").status()).isEqualTo(403);
+    }
+
+    /** The link that a customer gets, taken from the message. */
+    record Link(String token, String otp, String via) {
+        static Link in(String text) {
+            var m = java.util.regex.Pattern.compile("/pay-link/(\\S+)\\?otp=(\\d{6})&via=(\\w+)").matcher(text);
+            assertThat(m.find()).as(text).isTrue();
+            assertThat(text).contains("Your OTP is " + m.group(2));
+            return new Link(m.group(1), m.group(2), m.group(3).toUpperCase());
+        }
+
+        Reply open(Browser b) {
+            return open(b, otp);
+        }
+
+        Reply open(Browser b, String code) {
+            Reply r = b.post("/api/pay-link/" + token + "/login", "{\"otp\":\"" + code + "\",\"via\":\"" + via + "\"}");
+            b.get("/api/me");
+            return r;
+        }
+    }
+
+    Link whatsApp(Browser admin, String number) {
+        Reply r = admin.post("/api/admin/requests/" + number + "/send", "{\"via\":\"WHATSAPP\"}");
+        assertThat(r.status()).as(r.text()).isEqualTo(200);
+        String address = r.body().path("openToSend").asString();
+        assertThat(address).startsWith("https://wa.me/919876543210?text=").doesNotContain("+");
+        return Link.in(java.net.URLDecoder.decode(address, StandardCharsets.UTF_8));
+    }
+
+    Link email(Browser admin, String number, String to) {
+        assertThat(admin.post("/api/admin/requests/" + number + "/send", "{\"via\":\"EMAIL\"}").status()).isEqualTo(200);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(mail).send(eq(to), contains("to book your"), text.capture());
+        return Link.in(text.getValue());
+    }
+
+    @Test
+    void theLinkInAMessageRegistersTheCustomerAndLogsThemIn() {
+        Browser admin = admin();
+        JsonNode request = ask(admin, vehicle("Scooter", 1), "9876543210", "ravi@example.com", 25000).body();
+        String number = request.path("number").asString();
+        Link link = whatsApp(admin, number);
+        // The link of the QR code needs no login, so the message must not give it away.
+        assertThat(link.token()).isNotEqualTo(request.path("payToken").asString());
+        assertThat(new Browser().get("/api/pay/" + link.token()).status()).isEqualTo(404);
+
+        Browser ravi = new Browser();
+        assertThat(link.open(ravi, "000000".equals(link.otp()) ? "111111" : "000000").status()).isEqualTo(400);
+        assertThat(ravi.get("/api/bookings").status()).isEqualTo(401);
+        assertThat(link.open(ravi).body().path("number").asString()).isEqualTo(number);
+        JsonNode me = ravi.get("/api/me").body();
+        assertThat(me.path("phone").asString()).isEqualTo("+919876543210");
+        assertThat(me.path("email").asString()).isEqualTo("ravi@example.com");
+        assertThat(me.path("admin").asBoolean()).isFalse();
+        // The code works once.
+        assertThat(link.open(new Browser()).status()).isEqualTo(400);
+
+        // An order of their own does not end the booking that the admin made.
+        ravi.book(vehicle("Bike", 1));
+        assertThat(ravi.get("/api/bookings/" + number).body().path("status").asString()).isEqualTo("PENDING_PAYMENT");
+        assertThat(ravi.post("/api/bookings/" + number + "/pay", "").body().path("payMethod").asString()).isEqualTo("UPI");
+
+        // The email leads to the same account, and has a code of its own.
+        Browser byEmail = new Browser();
+        assertThat(email(admin, number, "ravi@example.com").open(byEmail).status()).isEqualTo(200);
+        assertThat(byEmail.get("/api/bookings").body().size()).isEqualTo(2);
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(2);
+    }
+
+    @Test
+    void theLinkInAMessageStopsAfterTenMinutesOrWhenANewOneIsSent() {
+        Browser admin = admin();
+        String number = ask(admin, vehicle("Scooter", 1), "9876543210", "", 5000).body().path("number").asString();
+        Link first = whatsApp(admin, number);
+        Link second = whatsApp(admin, number);
+        if (!first.otp().equals(second.otp())) {
+            assertThat(first.open(new Browser()).status()).isEqualTo(400);
+        }
+        assertThat(db.sql("select bool_and(expires_at between now() + interval '9 minutes' and now() + interval '10 minutes') from login_codes where ip = 'admin'")
+                .query(Boolean.class).single()).isTrue();
+        db.sql("update login_codes set expires_at = now() - interval '1 second'").update();
+        assertThat(second.open(new Browser()).body().path("detail").asString()).contains("expired");
+
+        Link third = whatsApp(admin, number);
+        admin.call("DELETE", "/api/admin/requests/" + number, "");
+        assertThat(third.open(new Browser()).status()).isEqualTo(409);
+        assertThat(admin.post("/api/admin/requests/" + number + "/send", "{\"via\":\"WHATSAPP\"}").status()).isEqualTo(409);
+    }
+
+    @Test
+    void aWrongEmailInARequestDoesNotOpenSomeoneElsesAccount() {
+        loginByPhone("9876543210", "+919876543210");
+        Browser admin = admin();
+        String number = ask(admin, vehicle("Scooter", 1), "9876543210", "stranger@example.com", 5000).body().path("number").asString();
+        Browser stranger = new Browser();
+        assertThat(email(admin, number, "stranger@example.com").open(stranger).status()).isEqualTo(200);
+        assertThat(stranger.get("/api/me").body().path("phone").isNull()).isTrue();
+
+        // An admin's own account never opens through a link.
+        db.sql("update users set phone = '+919876543211' where email = 'boss@example.com'").update();
+        String other = ask(admin, vehicle("Bike", 1), "9876543211", "", 5000).body().path("number").asString();
+        Reply r = admin.post("/api/admin/requests/" + other + "/send", "{\"via\":\"WHATSAPP\"}");
+        Reply opened = Link.in(java.net.URLDecoder.decode(r.body().path("openToSend").asString(), StandardCharsets.UTF_8)).open(new Browser());
+        assertThat(opened.body().path("detail").asString()).contains("admin's account");
     }
 }

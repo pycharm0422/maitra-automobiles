@@ -22,6 +22,10 @@ class BookingEmails {
         this.props = props;
     }
 
+    /**
+     * Emails the customer and every admin. Spring calls it once the confirmed booking is stored. Calls Rupees.format
+     * and sendQuietly.
+     */
     @TransactionalEventListener
     void on(BookingConfirmed event) {
         Booking b = event.booking();
@@ -48,7 +52,7 @@ class BookingEmails {
         }
     }
 
-    /** A booking must stand even when its email fails, so problems are only logged. */
+    /** A booking must stand even when its email fails, so problems are only logged. Calls EmailSender.send. */
     private void sendQuietly(String to, String subject, String text) {
         try {
             email.send(to, subject, text);

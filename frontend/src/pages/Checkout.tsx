@@ -6,6 +6,7 @@ import { callable, fullName, rupees } from "../format";
 import { useStore } from "../store";
 import { Summary } from "./Cart";
 
+/** The form for the customer's details before they pay. */
 export function CheckoutPage() {
   useTitle("Book");
   const { me, cart, config } = useStore();
@@ -16,6 +17,7 @@ export function CheckoutPage() {
   if (!cart.length) return <Navigate to="/cart" replace />;
   const deposit = cart.reduce((n, v) => n + v.deposit, 0);
 
+  /** Makes the booking through the API. Then opens its page, which starts the payment. */
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const contact = { ...Object.fromEntries(new FormData(e.currentTarget)), atStore };

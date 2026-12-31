@@ -7,6 +7,7 @@ export function useBuy() {
   const { me, setCart, askLogin } = useStore();
   const navigate = useNavigate();
   const { busy, problem, run } = useWork();
+  /** Puts the vehicle in the cart and opens the booking form. Calls askLogin instead when nobody is logged in. */
   const buy = (v: Vehicle) => {
     if (!me) {
       askLogin("/checkout", v.id);

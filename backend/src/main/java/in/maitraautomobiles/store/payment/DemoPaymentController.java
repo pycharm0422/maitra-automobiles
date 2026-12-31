@@ -28,16 +28,22 @@ class DemoPaymentController {
         this.requests = requests;
     }
 
+    /**
+     * Handles the button that a logged-in customer pressed on the pretend screen. Calls BookingService.ofCustomer
+     * and finish.
+     */
     @PostMapping("/api/bookings/{number}/demo-payment")
     void choose(@PathVariable String number, @RequestBody Choice in, @AuthenticationPrincipal AppUser user) {
         finish(bookings.ofCustomer(user.id(), number), in);
     }
 
+    /** Does the same for the page behind a QR code, which has no login. Calls PaymentRequests.byToken and finish. */
     @PostMapping("/api/pay/{token}/demo-payment")
     void chooseForRequest(@PathVariable String token, @RequestBody Choice in) {
         finish(requests.byToken(token), in);
     }
 
+    /** Records the pretend payment as paid or failed. Calls PaymentService.succeeded and PaymentService.failed. */
     private void finish(Booking b, Choice in) {
         if (b.providerOrderId() == null) {
             throw ApiException.badRequest("Start the payment first.");

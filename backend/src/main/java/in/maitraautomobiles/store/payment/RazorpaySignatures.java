@@ -13,11 +13,19 @@ class RazorpaySignatures {
         this.settings = props.payments();
     }
 
+    /**
+     * Checks the signature that the payment window gives after a payment. Calls Hashing.hmacSha256 and
+     * Hashing.matches.
+     */
     boolean validPayment(String orderId, String paymentId, String signature) {
         return orderId != null && !settings.keySecret().isBlank()
                 && Hashing.matches(Hashing.hmacSha256(settings.keySecret(), orderId + "|" + paymentId), signature);
     }
 
+    /**
+     * Checks the signature of a message that Razorpay sent to the server. Calls Hashing.hmacSha256 and
+     * Hashing.matches.
+     */
     boolean validWebhook(byte[] body, String signature) {
         return !settings.webhookSecret().isBlank()
                 && Hashing.matches(Hashing.hmacSha256(settings.webhookSecret(), body), signature);

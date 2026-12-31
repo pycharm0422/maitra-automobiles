@@ -1,12 +1,16 @@
 import type { BookingStatus, Category, PayMethod, Vehicle } from "./api";
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+/** Writes an amount the Indian way, such as ₹1,05,000. */
 export const rupees = (n: number) => inr.format(n);
+/** Writes a number the Indian way, such as 1,05,000. */
 export const number = (n: number) => new Intl.NumberFormat("en-IN").format(n);
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const moment = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+/** Writes a day in Indian time, such as 31 Dec 2026. */
 export const date = (s: string) => day.format(new Date(s));
+/** Writes a day and time in Indian time, such as 31 Dec, 2:58 pm. */
 export const dateTime = (s: string) => moment.format(new Date(s));
 
 export const CATEGORIES: Record<Category, string> = {
@@ -24,10 +28,12 @@ export const PAY_METHODS: Record<PayMethod, { name: string; by: string }> = {
   UPI: { name: "UPI", by: " by UPI" }, CARD: { name: "Card", by: " by card" }, OTHER: { name: "Other: net banking or wallet", by: "" },
   ANY: { name: "Customer decides while paying", by: "" },
 };
+/** Writes how far a vehicle has been driven, or "New". */
 export const kilometres = (v: Vehicle) => (v.kmDriven === 0 ? "New" : `${number(v.kmDriven)} km`);
 /** The one line under a vehicle's name in lists. */
 export const summary = (v: Vehicle) =>
   v.rangeKm ? `${v.rangeKm} km range${v.topSpeed ? `, ${v.topSpeed} km/h` : ""}` : `${CATEGORIES[v.category]}, ${kilometres(v).toLowerCase()}`;
+/** Gives the brand and the model together. */
 export const fullName = (v: Vehicle) => `${v.brand} ${v.name}`;
 
 /** A mobile number as people in India write it: ten digits, without the +91, 91 or 0 in front. */
@@ -40,6 +46,7 @@ export function localPhone(typed: string) {
 }
 /** An email stays as it is, and a mobile number loses its 91. */
 export const tidyContact = (typed: string) => (/[a-z@]/i.test(typed) ? typed.trim() : localPhone(typed));
+/** Makes the link that calls a number. Calls localPhone. */
 export const dial = (phone: string) => `tel:+91${localPhone(phone)}`;
 
 /** The number for a contact form. The made-up admin number of the test profiles is left out, because nobody can call it. */

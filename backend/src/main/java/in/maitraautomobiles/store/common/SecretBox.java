@@ -30,6 +30,7 @@ public class SecretBox {
         }
     }
 
+    /** Encrypts a text. The result can be stored and is different each time. Calls cipher. */
     public String lock(String text) {
         byte[] nonce = new byte[NONCE];
         random.nextBytes(nonce);
@@ -43,7 +44,7 @@ public class SecretBox {
         }
     }
 
-    /** Empty when the text was locked with another APP_SECRET. */
+    /** Empty when the text was locked with another APP_SECRET. Calls cipher. */
     public Optional<String> open(String locked) {
         try {
             byte[] all = Base64.getDecoder().decode(locked);
@@ -54,6 +55,7 @@ public class SecretBox {
         }
     }
 
+    /** Prepares Java's AES encryption for locking or opening. */
     private Cipher cipher(int mode, byte[] nonce) throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonce));

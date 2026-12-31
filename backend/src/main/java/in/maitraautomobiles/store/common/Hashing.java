@@ -10,6 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 public final class Hashing {
     private Hashing() {}
 
+    /** Signs a message with a secret. Only someone who knows the secret can make the same signature. */
     public static String hmacSha256(String secret, byte[] message) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -20,6 +21,7 @@ public final class Hashing {
         }
     }
 
+    /** Signs a text in the same way. */
     public static String hmacSha256(String secret, String message) {
         return hmacSha256(secret, message.getBytes(StandardCharsets.UTF_8));
     }

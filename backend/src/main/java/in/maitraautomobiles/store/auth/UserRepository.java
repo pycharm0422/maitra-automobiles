@@ -16,10 +16,12 @@ class UserRepository {
         this.db = db;
     }
 
+    /** Reads one account by its id. */
     AppUser get(long id) {
         return db.sql("select " + COLUMNS + " from users where id = ?").param(id).query(AppUser.class).single();
     }
 
+    /** Reads the account with this number. Empty when there is none. */
     Optional<AppUser> findByPhone(String phone) {
         return db.sql("select " + COLUMNS + " from users where phone = ?").param(phone).query(AppUser.class).optional();
     }
@@ -36,11 +38,12 @@ class UserRepository {
                 .param(1, name).param(2, phone).param(3, email, Types.VARCHAR).update();
     }
 
+    /** Says whether the account is an admin right now. */
     boolean isAdmin(long id) {
         return db.sql("select exists (select 1 from users where id = ? and role = 'ADMIN')").param(id).query(Boolean.class).single();
     }
 
-    /** Adds the person, or finds the account that already has this email or number. */
+    /** Adds the person, or finds the account that already has this email or number. Calls column. */
     AppUser save(Contact contact, String name) {
         String column = column(contact);
         return db.sql("""
@@ -55,15 +58,17 @@ class UserRepository {
         return db.sql("select last_login_at = created_at from users where id = ?").param(id).query(Boolean.class).single();
     }
 
+    /** Stores the role, ADMIN or CUSTOMER. */
     void setRole(long id, String role) {
         db.sql("update users set role = ? where id = ?").params(role, id).update();
     }
 
+    /** Stores the name. */
     void setName(long id, String name) {
         db.sql("update users set name = ? where id = ?").params(name, id).update();
     }
 
-    /** Returns false when another account already has this email or number. */
+    /** Returns false when another account already has this email or number. Calls column. */
     boolean setContact(long id, Contact contact) {
         try {
             db.sql("update users set " + column(contact) + " = ? where id = ?").params(contact.value(), id).update();
@@ -73,19 +78,23 @@ class UserRepository {
         }
     }
 
+    /** Stores the hash of a password. */
     void setPasswordHash(long id, String hash) {
         db.sql("update users set password_hash = ? where id = ?").params(hash, id).update();
     }
 
+    /** Reads the hash of the account's password. Empty when there is no account or no password. Calls column. */
     Optional<String> passwordHash(Contact contact) {
         return db.sql("select password_hash from users where password_hash is not null and " + column(contact) + " = ?")
                 .param(contact.value()).query(String.class).optional();
     }
 
+    /** Says whether the account has a password. */
     boolean hasPassword(long id) {
         return db.sql("select password_hash is not null from users where id = ?").param(id).query(Boolean.class).single();
     }
 
+    /** Gives the database column for this kind of contact. */
     private static String column(Contact contact) {
         return switch (contact.kind()) {
             case EMAIL -> "email";

@@ -41,12 +41,19 @@ class AdminEmailController {
         this.server = server;
     }
 
+    /**
+     * Shows which account sends the store's email. Calls GmailSettings.current, GmailSettings.fromDashboard and
+     * ServerEmail.name.
+     */
     @GetMapping
     View view() {
         return new View(settings.current().map(GmailAccount::address).orElse(""), settings.fromDashboard().isPresent(), server.name());
     }
 
-    /** Saves only an account that has just sent an email, because a wrong one would stop everyone from logging in. */
+    /**
+     * Saves only an account that has just sent an email, because a wrong one would stop everyone from logging in.
+     * Calls GmailSettings.current, GmailSender.send, GmailSettings.save and view.
+     */
     @PutMapping
     View change(@Valid @RequestBody Input in) {
         var account = new GmailAccount(in.address(), in.appPassword() == null ? "" : in.appPassword());
@@ -69,7 +76,7 @@ class AdminEmailController {
         return view();
     }
 
-    /** Goes back to the server's own settings. */
+    /** Goes back to the server's own settings. Calls GmailSettings.remove and view. */
     @DeleteMapping
     View remove() {
         settings.remove();

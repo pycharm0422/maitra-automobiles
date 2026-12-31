@@ -33,6 +33,10 @@ class RazorpayWebhookController {
         this.json = json;
     }
 
+    /**
+     * Reads a message from Razorpay and finds its booking. Refuses a message with a wrong signature. Calls
+     * RazorpaySignatures.validWebhook, BookingPayments.byProviderOrder and handle.
+     */
     @PostMapping("/api/webhooks/razorpay")
     void receive(@RequestBody byte[] body,
                  @RequestHeader(name = "X-Razorpay-Signature", required = false) String signature) {
@@ -50,6 +54,10 @@ class RazorpayWebhookController {
         handle(type, payment, booking.get());
     }
 
+    /**
+     * Confirms or records the payment in the message. Checks the amount first. Calls PaymentService.succeeded and
+     * PaymentService.failed.
+     */
     private void handle(String type, JsonNode payment, Booking b) {
         String id = payment.required("id").asString();
         String method = payment.path("method").asString(null);

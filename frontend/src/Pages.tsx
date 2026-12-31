@@ -37,6 +37,7 @@ export function Pages({ children }: { children: ReactNode }) {
       return;
     }
     places.current.set(shown.key, scrollY);
+    /** Draws the new page. Calls jumpTo for the top of the page, or for the old place after Back. */
     const swap = () => {
       flushSync(() => setShown(location));
       jumpTo(how === "POP" ? places.current.get(location.key) ?? 0 : 0);

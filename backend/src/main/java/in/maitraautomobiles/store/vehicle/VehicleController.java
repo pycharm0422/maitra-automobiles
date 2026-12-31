@@ -21,17 +21,19 @@ class VehicleController {
         this.photos = photos;
     }
 
+    /** Gives every vehicle to the website. Calls VehicleCatalog.all. */
     @GetMapping("/vehicles")
     List<Vehicle> all() {
         return vehicles.all();
     }
 
+    /** Gives one vehicle to its page. Calls VehicleCatalog.get. */
     @GetMapping("/vehicles/{id}")
     Vehicle one(@PathVariable long id) {
         return vehicles.get(id);
     }
 
-    /** A photo never changes once it has a number, so browsers may keep it. */
+    /** A photo never changes once it has a number, so browsers may keep it. Calls PhotoService.get. */
     @GetMapping("/images/{id}")
     ResponseEntity<byte[]> photo(@PathVariable long id) {
         var photo = photos.get(id);

@@ -12,6 +12,7 @@ interface OverviewData {
   topVehicles: { vehicleName: string; bookings: number }[]; lowStock: { id: number; vehicleName: string; stock: number }[];
 }
 
+/** The first page of the dashboard, with its numbers. Loads them from /api/admin/overview. */
 export function Overview() {
   const { data: d, error } = useLoad(() => get<OverviewData>("/admin/overview"));
   if (error) return <Problem>{error}</Problem>;

@@ -6,6 +6,7 @@ import in.maitraautomobiles.store.common.ApiException;
 final class ImageType {
     private ImageType() {}
 
+    /** Gives the type of a photo. Throws when the file is not a JPG, PNG or WebP photo. Calls startsWith. */
     static String of(byte[] d) {
         if (d.length > 12) {
             if (startsWith(d, 0, 0xFF, 0xD8, 0xFF)) {
@@ -21,6 +22,7 @@ final class ImageType {
         throw ApiException.badRequest("Upload a JPG, PNG or WebP photo.");
     }
 
+    /** Compares some bytes of the file with the ones that a type begins with. */
     private static boolean startsWith(byte[] d, int from, int... expected) {
         for (int i = 0; i < expected.length; i++) {
             if ((d[from + i] & 0xFF) != expected[i]) {

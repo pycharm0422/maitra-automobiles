@@ -4,6 +4,7 @@ import { dateTime, localPhone, rupees } from "../format";
 import { useLoad } from "../store";
 import { Table } from "./Table";
 
+/** Every account with its bookings. Loads them from /api/admin/customers. */
 export function Customers() {
   const { data, error } = useLoad(() => get<{ id: number; email: string | null; phone: string | null; name: string | null; role: string; bookings: number; depositsPaid: number; createdAt: string; lastLoginAt: string | null }[]>("/admin/customers"));
   if (error) return <Problem>{error}</Problem>;

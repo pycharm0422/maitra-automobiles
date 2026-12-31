@@ -21,6 +21,7 @@ class EnquiryRepository {
         this.db = db;
     }
 
+    /** Reads every enquiry with the name of its vehicle, newest first. */
     List<Enquiry> findAll() {
         return db.sql("""
                 select e.id, e.kind, v.brand || ' ' || v.name as vehicle_name, e.name, e.phone, e.email, e.pincode, e.message,
@@ -29,11 +30,13 @@ class EnquiryRepository {
                 .query(Enquiry.class).list();
     }
 
+    /** Counts the enquiries from one internet address in the last hour. */
     int sentInLastHour(String ip) {
         return db.sql("select count(*) from enquiries where ip = ? and created_at > now() - interval '1 hour'")
                 .param(ip).query(Integer.class).single();
     }
 
+    /** Stores an enquiry. Calls Phone.local. */
     void add(NewEnquiry in, Long userId, String ip) {
         db.sql("""
                 insert into enquiries (kind, vehicle_id, user_id, name, phone, email, pincode, message, ip)
@@ -47,6 +50,7 @@ class EnquiryRepository {
                 .param("ip", ip).update();
     }
 
+    /** Stores the new status. Returns false when the enquiry does not exist. */
     boolean changeStatus(long id, String status) {
         return db.sql("update enquiries set status = ? where id = ?").params(status, id).update() == 1;
     }

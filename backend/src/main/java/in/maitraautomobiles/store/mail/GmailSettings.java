@@ -26,11 +26,15 @@ class GmailSettings {
         this.fromServer = new GmailAccount(props.mail().gmailAddress(), props.mail().gmailAppPassword());
     }
 
-    /** Empty when nobody has set up Gmail. */
+    /** Empty when nobody has set up Gmail. Calls fromDashboard. */
     Optional<GmailAccount> current() {
         return fromDashboard().or(() -> Optional.of(fromServer).filter(GmailAccount::complete));
     }
 
+    /**
+     * Reads the account that an admin entered. Empty when there is none. Calls StoreSettings.find and
+     * SecretBox.open.
+     */
     Optional<GmailAccount> fromDashboard() {
         var address = settings.find(ADDRESS);
         var locked = settings.find(PASSWORD);
@@ -44,12 +48,14 @@ class GmailSettings {
         return password.map(p -> new GmailAccount(address.get(), p));
     }
 
+    /** Stores the account, with its password locked. Calls StoreSettings.save and SecretBox.lock. */
     @Transactional
     void save(GmailAccount account) {
         settings.save(ADDRESS, account.address());
         settings.save(PASSWORD, box.lock(account.appPassword()));
     }
 
+    /** Deletes the account that an admin entered. Calls StoreSettings.remove. */
     @Transactional
     void remove() {
         settings.remove(ADDRESS);

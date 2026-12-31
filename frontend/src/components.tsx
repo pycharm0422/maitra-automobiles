@@ -3,6 +3,7 @@ import type { BookingStatus, Vehicle } from "./api";
 import { Drawing, Wheel, scene } from "./drawings";
 import { STATUSES, fullName, localPhone } from "./format";
 
+/** Sets the title of the browser tab. */
 export function useTitle(title: string) {
   useEffect(() => { document.title = title ? `${title} | Maitra Automobiles` : "Maitra Automobiles"; }, [title]);
 }
@@ -12,6 +13,7 @@ export function Plate({ children, large }: { children: ReactNode; large?: boolea
   return <span className={`plate${large ? " plate-large" : ""}`}><span className="plate-ind" aria-hidden="true">IND</span><span>{children}</span></span>;
 }
 
+/** The arrow after the text of a button. */
 export const Arrow = () => <span className="arrow" aria-hidden="true">→</span>;
 
 /** A vehicle's photo, or a drawing in front of a painted scene. */
@@ -24,18 +26,22 @@ export function VehiclePicture({ vehicle: v, imageId = v.imageIds[0] }: { vehicl
 /** The brand in heavy type and the model in light type. */
 export const VehicleName = ({ vehicle: v }: { vehicle: Vehicle }) => <><b>{v.brand}</b> {v.name}</>;
 
+/** The coloured label with the status of a booking. */
 export function Status({ value }: { value: BookingStatus }) {
   return <span className={`status status-${value.toLowerCase()}`}>{STATUSES[value]}</span>;
 }
 
+/** An error message. Shows nothing when there is no text. */
 export function Problem({ children }: { children: ReactNode }) {
   return children ? <p className="problem" role="alert">{children}</p> : null;
 }
 
+/** A turning wheel for while something loads. */
 export function Waiting() {
   return <p className="waiting" role="status"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><Wheel x={20} y={20} r={19} /></svg>Loading…</p>;
 }
 
+/** A box of a form with its label, and a hint under it. */
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }

@@ -24,6 +24,7 @@ export function Catalogue({ category }: { category: Category }) {
   const [sort, setSort] = useState("featured");
 
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  /** Keeps the vehicles that have every word of the search in their name, tagline or colour. */
   const shown = (vehicles ?? []).filter((v) => {
     const all = `${v.brand} ${v.name} ${v.tagline} ${v.colour}`.toLowerCase();
     return v.category === category && words.every((w) => all.includes(w));

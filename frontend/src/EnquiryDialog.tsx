@@ -5,9 +5,11 @@ import { callable, fullName } from "./format";
 import { Modal } from "./Modal";
 import { useStore, useWork } from "./store";
 
+/** The window with the enquiry form for one vehicle. */
 export function EnquiryDialog({ vehicle, close }: { vehicle: Vehicle; close: () => void }) {
   const { me, announce } = useStore();
   const { busy, problem, run } = useWork();
+  /** Sends the form to /api/enquiries. Then calls close and announce to thank the customer. */
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;

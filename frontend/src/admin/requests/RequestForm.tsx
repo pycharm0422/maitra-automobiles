@@ -13,6 +13,7 @@ export function RequestForm({ created }: { created: (r: PaymentRequest) => void 
   const [amount, setAmount] = useState("");
   const vehicle = vehicles?.find((v) => v.id === Number(vehicleId));
 
+  /** Sends the form to /api/admin/requests. Then calls loadVehicles for the new stock, and created to open the request. */
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));

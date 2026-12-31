@@ -25,6 +25,10 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler {
         this.ways = ways;
     }
 
+    /**
+     * Logs in the person that Google has checked. Spring calls it when they come back from Google. Calls
+     * LoginWays.email, ContactReader.read, AccountService.signIn and SessionOpener.open.
+     */
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException {

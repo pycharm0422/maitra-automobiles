@@ -23,27 +23,32 @@ public class LoginWays {
         this.smsReady = props.sms().enabled();
     }
 
+    /** Gives what the admin chose, or both ways when nobody has chosen. Calls StoreSettings.find. */
     Choice choice() {
         return settings.find(SETTING).map(Choice::valueOf).orElse(Choice.BOTH);
     }
 
-    /** Email stays open while no text message can be sent, because nobody could log in otherwise. */
+    /** Email stays open while no text message can be sent, because nobody could log in otherwise. Calls choice. */
     public boolean email() {
         return !smsReady || choice() != Choice.MOBILE;
     }
 
+    /** Says whether people may log in with a mobile number. That needs a way to send text messages. Calls choice. */
     public boolean mobile() {
         return smsReady && choice() != Choice.EMAIL;
     }
 
-    /** Throws when people may not log in with this kind of contact. */
+    /** Throws when people may not log in with this kind of contact. Calls email and mobile. */
     void check(Contact contact) {
         if (contact.kind() == Contact.Kind.EMAIL ? !email() : !mobile()) {
             throw ApiException.badRequest(email() ? "Please log in with your email." : "Please log in with your mobile number.");
         }
     }
 
-    /** Refuses a choice that would lock everyone out, or the admin who makes it. */
+    /**
+     * Refuses a choice that would lock everyone out, or the admin who makes it. Calls EmailSender.ready and
+     * StoreSettings.save.
+     */
     void change(Choice next, AppUser admin) {
         if (next == Choice.MOBILE) {
             if (!smsReady) {

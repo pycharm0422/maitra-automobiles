@@ -7,6 +7,7 @@ import { pay as openPayment, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
 
+/** The list of the customer's bookings. Loads them from /api/bookings. */
 export function Bookings() {
   useTitle("My bookings");
   const { data, error } = useLoad(() => get<Booking[]>("/bookings"));
@@ -29,6 +30,7 @@ export function Bookings() {
   );
 }
 
+/** One booking of the customer, with its payment button until it is paid. */
 export function BookingPage() {
   const { number = "" } = useParams();
   const { me, config, refresh } = useStore();
@@ -40,6 +42,7 @@ export function BookingPage() {
   const started = useRef(false);
   useTitle(`Booking ${number}`);
 
+  /** Takes the payment and shows what came of it. Calls openPayment, then reads the booking again and calls refresh for the cart. */
   const pay = useCallback(async (booking: Booking) => {
     setBusy(true);
     setOutcome(undefined);
@@ -72,7 +75,7 @@ export function BookingPage() {
         </div>}
         {unpaid && outcome && !outcome.paid && <div className="result result-bad" role="alert">
           <h1>Payment not completed</h1><p>{outcome.reason}</p>
-          <p>Your vehicle is still in your cart. You can try again.</p>
+          <p>You can try again.</p>
         </div>}
         <div className="booking-head"><Plate large>{b.number}</Plate><Status value={b.status} /></div>
         <ul className="lines">

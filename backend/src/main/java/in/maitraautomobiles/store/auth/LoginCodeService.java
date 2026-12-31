@@ -33,7 +33,11 @@ class LoginCodeService {
         this.secret = props.secret();
     }
 
-    /** Sends a code. Returns it only in development, where it is always the same, and null everywhere else. */
+    /**
+     * Sends a code. Returns it only in development, where it is always the same, and null everywhere else. Calls
+     * checkLimits, LoginCodeRepository.deleteOld, CodeGenerator.next, hash, LoginCodeRepository.add,
+     * LoginCodeRepository.delete and CodeGenerator.fixed.
+     */
     String send(Contact contact, String ip) {
         CodeSender sender = senders.get(contact.kind());
         if (sender == null) {
@@ -54,7 +58,22 @@ class LoginCodeService {
         return generator.fixed() ? code : null;
     }
 
-    /** Throws unless this is the newest working code for the email or number. */
+    /**
+     * Makes a code that an admin sends in a message of their own. It is stored like any other code, through
+     * LoginCodeRepository.add, so the login page accepts it too. The limits are for visitors and do not apply here.
+     * Calls LoginCodeRepository.deleteOld, CodeGenerator.next, hash and LoginCodeRepository.add.
+     */
+    String issue(Contact contact) {
+        codes.deleteOld();
+        String code = generator.next();
+        codes.add(contact.value(), hash(contact, code), "admin");
+        return code;
+    }
+
+    /**
+     * Throws unless this is the newest working code for the email or number. Calls LoginCodeRepository.tryNewest,
+     * hash, Hashing.matches and LoginCodeRepository.markUsed.
+     */
     void verify(Contact contact, String code) {
         var stored = codes.tryNewest(contact.value(), MAX_ATTEMPTS)
                 .orElseThrow(() -> ApiException.badRequest("This code has expired. Please ask for a new one."));
@@ -66,6 +85,10 @@ class LoginCodeService {
         }
     }
 
+    /**
+     * Throws when this contact or internet address has asked for too many codes. Calls LoginCodeRepository.sentTo
+     * and LoginCodeRepository.sentFromIp.
+     */
     private void checkLimits(Contact contact, String ip) {
         if (codes.sentTo(contact.value(), limits.resendSeconds()) > 0) {
             throw ApiException.tooMany("We just sent a code. Please wait a minute before asking for another.");
@@ -76,6 +99,10 @@ class LoginCodeService {
         }
     }
 
+    /**
+     * Mixes the code with the contact and the server's secret, so a stored code cannot be read or used elsewhere.
+     * Calls Hashing.hmacSha256.
+     */
     private String hash(Contact contact, String code) {
         return Hashing.hmacSha256(secret, contact.value() + "|" + code);
     }

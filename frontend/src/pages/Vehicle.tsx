@@ -9,6 +9,7 @@ import { useLoad, useStore } from "../store";
 import { useBuy } from "../useBuy";
 
 type Fact = [name: string, value: string | number | null | false];
+/** Leaves out the details that nobody has filled in. */
 const known = (facts: Fact[]) => facts.filter(([, value]) => Boolean(value));
 
 /** The numbers buyers compare first. */
@@ -16,11 +17,13 @@ const highlights = (v: Vehicle) => known([
   ["Range", v.rangeKm && `${v.rangeKm} km`], ["Top speed", v.topSpeed && `${v.topSpeed} km/h`],
   ["Battery", v.batteryKwh && `${v.batteryKwh} kWh`], ["Full charge", v.chargeHours && `${v.chargeHours} hours`],
 ]);
+/** Lists the details of a vehicle in the order of the page. Calls known. */
 const details = (v: Vehicle) => known([
   ["Type", CATEGORIES[v.category]],
   ["Year", v.modelYear], ["Driven", kilometres(v)], ["Colour", v.colour],
 ]);
 
+/** The page of one vehicle, with Buy now and Enquire. */
 export function VehiclePage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -35,6 +38,7 @@ export function VehiclePage() {
   if (error) return <section className="narrow"><h1>Vehicle not available</h1><Problem>{error}</Problem><Link className="button" to="/">See all vehicles</Link></section>;
   if (!v) return <Waiting />;
   const image = photo ?? v.imageIds[0];
+  /** Opens or closes the enquiry window, through the address of the page. */
   const enquire = (open: boolean) => setParams(open ? { enquire: "" } : {}, { replace: true });
 
   return (
@@ -68,6 +72,7 @@ export function VehiclePage() {
   );
 }
 
+/** One large number under the picture. Calls countUp when it comes into view. */
 function Highlight({ name, value }: { name: string; value: Fact[1] }) {
   const box = useReveal<HTMLDivElement>((el) => countUp(el.querySelector("dd")!, String(value)));
   return <div ref={box}><dt>{name}</dt><dd>{value}</dd></div>;

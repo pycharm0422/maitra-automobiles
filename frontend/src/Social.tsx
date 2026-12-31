@@ -7,6 +7,7 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 const OTHER = <g fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.8" /><path d="M3.2 12h17.6M12 3.2c5 5.2 5 12.4 0 17.6M12 3.2c-5 5.2-5 12.4 0 17.6" /></g>;
 
+/** Finds the picture for a site by its address, or a globe for a site that has none. */
 function icon(url: string) {
   const host = new URL(url).hostname;
   return Object.entries(ICONS).find(([site]) => host === site || host.endsWith(`.${site}`))?.[1] ?? OTHER;

@@ -18,6 +18,7 @@ const COVERS = [
 /** Each visit opens with one of the pictures, chosen at random. It stays the same until the page is loaded again. */
 const cover = COVERS[Math.floor(Math.random() * COVERS.length)];
 
+/** The first page, with a large picture and the vehicles. */
 export function Home() {
   useTitle("");
   const { vehicles, vehiclesError, loadVehicles } = useStore();
@@ -53,10 +54,12 @@ function Row({ title, vehicles }: { title: string; vehicles: Vehicle[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
   useDrag(track);
+  /** Checks whether the line is at its start or end, to switch the arrow buttons off. */
   const look = () => {
     const t = track.current!;
     setEnds({ start: t.scrollLeft < 8, end: t.scrollLeft + t.clientWidth > t.scrollWidth - 8 });
   };
+  /** Moves the line by as many whole cards as fit on the screen. */
   const slide = (way: number) => {
     const t = track.current!;
     const card = t.children[1] ? (t.children[1] as HTMLElement).offsetLeft - (t.children[0] as HTMLElement).offsetLeft : t.clientWidth;

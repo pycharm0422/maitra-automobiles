@@ -26,7 +26,10 @@ public class BookingPayments {
         this.events = events;
     }
 
-    /** Gets a booking ready for a payment attempt, taking its vehicles again if the hold ran out. */
+    /**
+     * Gets a booking ready for a payment attempt, taking its vehicles again if the hold ran out. Calls
+     * BookingRepository.lock, BookingRepository.startHold and VehicleHolds.hold.
+     */
     @Transactional
     public Booking prepare(Booking booking) {
         Booking b = bookings.lock(booking.id());
@@ -41,15 +44,22 @@ public class BookingPayments {
         return bookings.lock(b.id());
     }
 
+    /** Remembers the payment company's order for this booking. Calls BookingRepository.setProviderOrder. */
     public void saveProviderOrder(Booking booking, String orderId) {
         bookings.setProviderOrder(booking.id(), orderId);
     }
 
+    /** Finds the booking that a payment company's order belongs to. Calls BookingRepository.findByProviderOrder. */
     public Optional<Booking> byProviderOrder(String orderId) {
         return bookings.findByProviderOrder(orderId);
     }
 
-    /** Confirms a booking for a payment that has already been verified and is being reported for the first time. */
+    /**
+     * Confirms a booking for a payment that has already been verified and is being reported for the first time.
+     * Calls BookingRepository.lock, BookingRepository.setAttention, CustomerAccounts.register,
+     * BookingRepository.setUser, VehicleHolds.tryTake, BookingRepository.confirm, BookingRepository.findItems and
+     * CartService.remove.
+     */
     @Transactional
     public void confirm(long bookingId, String paymentId) {
         Booking b = bookings.lock(bookingId);

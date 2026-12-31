@@ -11,16 +11,19 @@ import org.springframework.stereotype.Component;
 class LogEmailSender implements ServerEmail {
     private static final Logger log = LoggerFactory.getLogger(LogEmailSender.class);
 
+    /** Prints the email in the log. */
     @Override
     public void send(String to, String subject, String text) {
         log.info("EMAIL to {}\nSubject: {}\n{}", to, subject, text);
     }
 
+    /** Says yes, because the log is always there. */
     @Override
     public boolean ready() {
         return true;
     }
 
+    /** Tells the dashboard that these emails reach nobody. */
     @Override
     public String name() {
         return "the server log, so nobody receives them";

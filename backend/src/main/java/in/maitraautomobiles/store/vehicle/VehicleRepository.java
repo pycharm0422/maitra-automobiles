@@ -28,14 +28,17 @@ class VehicleRepository {
         this.db = db;
     }
 
+    /** Reads every vehicle on sale, with sold-out ones last. */
     List<Vehicle> findAll() {
         return db.sql(SELECT + " order by v.stock = 0, v.id").query(MAPPER).list();
     }
 
+    /** Reads one vehicle. Empty when it does not exist or was deleted. */
     Optional<Vehicle> find(long id) {
         return db.sql(SELECT + " and v.id = ?").param(id).query(MAPPER).optional();
     }
 
+    /** Reads the vehicles in a customer's cart. */
     List<Vehicle> findInCart(long userId) {
         return db.sql(SELECT + " and v.id in (select vehicle_id from cart_items where user_id = ?) order by v.id")
                 .param(userId).query(MAPPER).list();
@@ -53,6 +56,7 @@ class VehicleRepository {
                 .query(Long.class).list();
     }
 
+    /** Stores a new vehicle. Returns its id. Calls bind. */
     long insert(VehicleInput in) {
         return bind(db.sql("""
                 insert into vehicles (name, brand, tagline, category, model_year, km_driven, colour,
@@ -62,6 +66,7 @@ class VehicleRepository {
                 returning id"""), in).query(Long.class).single();
     }
 
+    /** Stores the changes to a vehicle. Returns false when it does not exist. Calls bind. */
     boolean update(long id, VehicleInput in) {
         return bind(db.sql("""
                 update vehicles set name = :name, brand = :brand, tagline = :tagline, category = :category,
@@ -78,6 +83,7 @@ class VehicleRepository {
         return db.sql("update vehicles set deleted_at = now() where id = ? and deleted_at is null").param(id).update() == 1;
     }
 
+    /** Fills in the values that adding and changing a vehicle have in common. Calls trimmed. */
     private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec sql, VehicleInput in) {
         return sql.param("name", in.name().trim()).param("brand", in.brand().trim()).param("tagline", trimmed(in.tagline()))
                 .param("category", in.category()).param("modelYear", in.modelYear())
@@ -89,6 +95,7 @@ class VehicleRepository {
                 .param("chargeHours", in.chargeHours(), Types.NUMERIC);
     }
 
+    /** Takes away the spaces around a text, and gives an empty text for null. */
     private static String trimmed(String s) {
         return s == null ? "" : s.trim();
     }

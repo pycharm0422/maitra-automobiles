@@ -6,35 +6,48 @@ import { jumpTo } from "../../motion";
 import { pay } from "../../payment";
 import { useStore, useWork } from "../../store";
 import { QrCode } from "./QrCode";
-import { linkProblem, payLink, whatsApp } from "./link";
-import { isOpen, type PaymentRequest } from "./types";
+import { linkProblem, qrLink } from "./link";
+import { isOpen, type PaymentRequest, type Via } from "./types";
 
 const POLL = 4000;
 
 /** Everything an admin can do with one request: show it, send it, take the payment here, or cancel it. */
 export function RequestPanel({ start, isNew, close }: { start: PaymentRequest; isNew: boolean; close: () => void }) {
   const { loadVehicles } = useStore();
-  const { busy, problem, setProblem, run } = useWork();
+  const { busy, problem, run } = useWork();
   const [r, setR] = useState(start);
-  const [mailed, setMailed] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState("");
   const open = isOpen(r);
   const path = `/admin/requests/${r.number}`;
 
-  const email = useCallback(() => run(async () => {
-    setMailed("");
-    await api("POST", `/admin/requests/${start.number}/email`);
-    setMailed(`Sent to ${start.email}.`);
-  }), [run, start]);
+  /**
+   * Sends the link that signs the customer in. The server makes a new code each time. For WhatsApp it answers with an
+   * address to open, where the admin presses Send. The tab is opened first, because browsers block one that opens later.
+   */
+  const send = useCallback((via: Via) => {
+    const tab = via === "WHATSAPP" ? window.open("", "_blank") : null;
+    return run(async () => {
+      setSent("");
+      try {
+        const { openToSend } = await api<{ openToSend: string | null }>("POST", `/admin/requests/${start.number}/send`, { via });
+        if (openToSend && tab) { tab.opener = null; tab.location.replace(openToSend); }
+        if (openToSend && !tab) throw new Error("Your browser blocked the WhatsApp tab. Allow pop-ups for this page and try again.");
+        setSent(via === "EMAIL" ? `Emailed to ${start.email}. The link works for 10 minutes.` : "Press Send in WhatsApp. The link works for 10 minutes from now.");
+      } catch (e) {
+        tab?.close();
+        throw e;
+      }
+    });
+  }, [run, start]);
 
   // The email goes out by itself once, when the request has just been made.
-  const sent = useRef(false);
+  const emailed = useRef(false);
   useEffect(() => {
-    if (isNew && start.email && !sent.current) {
-      sent.current = true;
-      email();
+    if (isNew && start.email && !emailed.current) {
+      emailed.current = true;
+      send("EMAIL");
     }
-  }, [isNew, start, email]);
+  }, [isNew, start, send]);
 
   // The form or the list may have been scrolled down.
   useEffect(() => jumpTo(0), []);
@@ -46,17 +59,17 @@ export function RequestPanel({ start, isNew, close }: { start: PaymentRequest; i
     return () => clearInterval(timer);
   }, [open, path]);
 
+  /** Takes the payment on this screen. Calls pay with the address of the QR code, then reads the request again. */
   const payHere = () => run(async () => {
     const outcome = await pay(`/pay/${r.payToken}`);
     setR(await get<PaymentRequest>(path));
     if (!outcome.paid) throw new Error(outcome.reason);
   });
+  /** Cancels the request through the API, after a question. Calls loadVehicles for the new stock. */
   const cancel = () => {
     if (!confirm(`Cancel the request for ${r.customerName}? The link stops working and the vehicle goes back on sale.`)) return;
     run(async () => { setR(await api<PaymentRequest>("DELETE", path)); loadVehicles(); });
   };
-  const copy = () => navigator.clipboard.writeText(payLink(r)).then(() => setCopied(true), () => setProblem("The link could not be copied."));
-
   return <div className="request">
     <button className="link" onClick={close}>Back to payment requests</button>
     {r.paidAt && <div className="result result-good" role="status"><Tick /><div>
@@ -69,17 +82,16 @@ export function RequestPanel({ start, isNew, close }: { start: PaymentRequest; i
     {open && <div className="request-ways">
       <section>
         <h2>In the showroom</h2>
-        <QrCode text={payLink(r)} label={`QR code that opens the payment page for ${r.customerName}`} />
-        <p>The customer scans this with their phone's camera and pays on their phone.</p>
+        <QrCode text={qrLink(r)} label={`QR code that opens the payment page for ${r.customerName}`} />
+        <p>The customer scans this with their phone's camera and pays on their phone. They need no login, and are registered once they pay.</p>
         <button className="button wide" disabled={busy} onClick={payHere}>Take the payment on this screen</button>
       </section>
       <section>
         <h2>Send to the customer</h2>
-        <a className="button wide" href={whatsApp(r)} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
-        <p className="small">WhatsApp opens with the message ready. Press Send there.</p>
-        {r.email && <><button className="button wide" disabled={busy} onClick={email}>{mailed ? "Send the email again" : "Send by email"}</button>
-          {mailed && <p className="notice" role="status">{mailed}</p>}</>}
-        <p><button className="link" onClick={copy}>{copied ? "Link copied" : "Copy the link"}</button></p>
+        <p>The link signs the customer in and opens their booking. It works once, for 10 minutes, so send it again if they were too late.</p>
+        <button className="button wide" disabled={busy} onClick={() => send("WHATSAPP")}>Send on WhatsApp</button>
+        {r.email && <button className="button wide" disabled={busy} onClick={() => send("EMAIL")}>Send by email</button>}
+        {sent && <p className="notice" role="status">{sent}</p>}
       </section>
     </div>}
     <dl className="money">

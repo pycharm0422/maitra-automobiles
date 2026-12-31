@@ -11,6 +11,7 @@ export const payInDemo: PaymentWindow = async ({ checkout, path }) => {
   return success ? { paid: true } : { paid: false, reason: "The bank declined the payment (demo)." };
 };
 
+/** Opens the pretend screen and waits for a button. Answers true for "Pay successfully". */
 function ask(amount: number) {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
@@ -18,6 +19,7 @@ function ask(amount: number) {
     .finally(() => { root.unmount(); host.remove(); });
 }
 
+/** The pretend payment screen with its two buttons. */
 function DemoDialog({ amount, choose }: { amount: number; choose: (success: boolean) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);

@@ -19,6 +19,7 @@ class BookingCsv {
         this.bookings = bookings;
     }
 
+    /** Writes the heading and one line for each booking. Calls row and cell. */
     String write(List<Booking> rows) {
         // The leading mark makes Excel read Hindi and other scripts correctly.
         return "\uFEFF" + Stream.concat(Stream.of(HEADER), rows.stream().map(this::row))
@@ -26,6 +27,7 @@ class BookingCsv {
                 .collect(Collectors.joining("\r\n"));
     }
 
+    /** Gives the values of one line, in the order of the heading. Calls BookingService.itemsOf, date and text. */
     private List<Object> row(Booking b) {
         String vehicles = bookings.itemsOf(b).stream().map(BookingItem::vehicleName).collect(Collectors.joining("; "));
         return List.of(b.number(), b.status(), date(b.createdAt()), date(b.paidAt()), b.customerName(), text(b.email()),
@@ -42,10 +44,12 @@ class BookingCsv {
         return "\"" + s.replace("\"", "\"\"") + "\"";
     }
 
+    /** Gives an empty text in place of null. */
     private static String text(String s) {
         return s == null ? "" : s;
     }
 
+    /** Writes a time in Indian time, in a form that spreadsheets understand. */
     private static String date(OffsetDateTime t) {
         return t == null ? "" : t.atZoneSameInstant(IndiaTime.ZONE).toLocalDateTime().withNano(0).toString().replace('T', ' ');
     }

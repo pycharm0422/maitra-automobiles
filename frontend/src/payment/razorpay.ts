@@ -7,6 +7,7 @@ declare global {
   interface Window { Razorpay?: new (options: object) => RazorpayWindow }
 }
 
+/** Loads Razorpay's own script, once, when somebody first pays. */
 function loadRazorpay() {
   return new Promise<void>((resolve, reject) => {
     if (window.Razorpay) return resolve();
@@ -68,6 +69,7 @@ export const payWithRazorpay: PaymentWindow = async ({ checkout, path }) => {
   });
 };
 
+/** Asks the server up to five times whether the payment has arrived by another way. */
 async function confirmedSoon(path: string) {
   for (let i = 0; i < 5; i++) {
     await new Promise((r) => setTimeout(r, 2000));

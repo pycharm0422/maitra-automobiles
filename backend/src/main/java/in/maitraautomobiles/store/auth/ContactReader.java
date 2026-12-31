@@ -17,6 +17,10 @@ class ContactReader {
         this.adminPhone = adminPhone;
     }
 
+    /**
+     * Recognises an email or a mobile number, and writes it the one way that the store uses. Calls Phone.normalise,
+     * AdminPhone.withoutAlias and AdminPhone.allows.
+     */
     Contact read(String typed) {
         String s = typed == null ? "" : typed.trim();
         if (s.length() <= 254 && EMAIL.matcher(s).matches()) {

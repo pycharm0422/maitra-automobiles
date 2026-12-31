@@ -15,9 +15,11 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 @Retention(RetentionPolicy.RUNTIME)
 @Conditional(OnPaymentMode.Check.class)
 @interface OnPaymentMode {
+    /** Names the mode, "demo" or "razorpay". */
     String value();
 
     class Check implements Condition {
+        /** Compares the store's mode with the one that the class asks for. Spring calls it at the start. */
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             var env = context.getEnvironment();

@@ -18,6 +18,7 @@ function LoginForm({ heading: Heading, leave }: { heading: "h1" | "h2"; leave?: 
   const [withPassword, setWithPassword] = useState(false);
   if (!config) return <Waiting />;
   const way = loginWay(config);
+  /** Closes the window if there is one, and goes to the last step of logging in. */
   const finish = () => { leave?.(); navigate(DONE, { replace: !leave }); };
   return <div className="login">
     <Heading>Log in or sign up</Heading>
@@ -62,8 +63,10 @@ export function Login() {
   );
 }
 
+/** The form for people who log in with a password. */
 function PasswordForm({ way, typed: [contact, setContact], finish, leave }: { way: Way; typed: [string, (v: string) => void]; finish: () => void; leave?: () => void }) {
   const { busy, problem, run } = useWork();
+  /** Sends the password to /api/auth/password. Calls tidyContact before it, and finish after it. */
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const password = new FormData(e.currentTarget).get("password");

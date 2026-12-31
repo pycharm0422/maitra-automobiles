@@ -31,6 +31,7 @@ class SecurityConfig {
             "style-src 'self' 'unsafe-inline'",
             "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'");
 
+    /** Sets who may use which address, and the protections of every page. */
     @Bean
     SecurityFilterChain security(HttpSecurity http, GoogleLoginHandler googleLogin, AdminAccess adminAccess,
                                  ObjectProvider<ClientRegistrationRepository> google) throws Exception {
@@ -52,6 +53,7 @@ class SecurityConfig {
         return http.build();
     }
 
+    /** Connects Google login. It is left out when its two keys are missing. */
     @Bean
     @ConditionalOnExpression("!'${app.google.client-id:}'.isBlank() and !'${app.google.client-secret:}'.isBlank()")
     ClientRegistrationRepository googleSignIn(AppProperties props) {
@@ -59,6 +61,7 @@ class SecurityConfig {
                 .clientId(props.google().clientId()).clientSecret(props.google().clientSecret()).build());
     }
 
+    /** Chooses BCrypt, a slow hash, for storing passwords. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

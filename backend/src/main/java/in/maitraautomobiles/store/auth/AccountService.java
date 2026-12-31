@@ -24,10 +24,18 @@ class AccountService {
         this.props = props;
     }
 
+    /**
+     * Finds the account of a proven contact, or opens one, and decides whether it is an admin. Calls
+     * UserRepository.save and withRole.
+     */
     AppUser signIn(Contact proven, String name) {
         return withRole(users.save(proven, name == null || name.isBlank() ? null : name.trim()));
     }
 
+    /**
+     * Puts a proven email or number in an account. Refuses one that another account has. Calls UserRepository.get,
+     * AdminPhone.current, UserRepository.setContact and withRole.
+     */
     AppUser addContact(long userId, Contact proven) {
         String oldPhone = users.get(userId).phone();
         if (proven.kind() == Contact.Kind.MOBILE && oldPhone != null && oldPhone.equals(adminPhone.current())) {
@@ -39,7 +47,11 @@ class AccountService {
         return withRole(users.get(userId));
     }
 
-    /** The admin's account moves to the new number. If that number already has an account, that one becomes the admin. */
+    /**
+     * The admin's account moves to the new number. If that number already has an account, that one becomes the
+     * admin. Calls requireMobile, AdminPhone.current, UserRepository.findByPhone, AdminPhone.change,
+     * UserRepository.setContact, UserRepository.get and withRole.
+     */
     void changeAdminPhone(Contact proven) {
         requireMobile(proven);
         Optional<AppUser> before = users.findByPhone(adminPhone.current());
@@ -51,18 +63,23 @@ class AccountService {
         users.findByPhone(proven.value()).ifPresent(this::withRole);
     }
 
+    /** Throws when the contact is not a mobile number. */
     static void requireMobile(Contact contact) {
         if (contact.kind() != Contact.Kind.MOBILE) {
             throw ApiException.badRequest(Phone.MESSAGE);
         }
     }
 
+    /** Saves the name and gives the changed account. Calls UserRepository.setName and UserRepository.get. */
     AppUser rename(long userId, String name) {
         users.setName(userId, name.trim());
         return users.get(userId);
     }
 
-    /** An admin has the admin mobile number, or an email listed in the settings. */
+    /**
+     * An admin has the admin mobile number, or an email listed in the settings. Calls AdminPhone.current,
+     * UserRepository.setRole and UserRepository.get.
+     */
     private AppUser withRole(AppUser user) {
         boolean admin = (user.email() != null && props.adminEmails().contains(user.email()))
                 || (user.phone() != null && user.phone().equals(adminPhone.current()));

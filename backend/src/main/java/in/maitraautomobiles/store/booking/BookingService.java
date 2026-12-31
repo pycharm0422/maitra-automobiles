@@ -20,27 +20,36 @@ public class BookingService {
         this.cart = cart;
     }
 
+    /** Gives every booking, newest first. Calls BookingRepository.findAll. */
     public List<Booking> all() {
         return bookings.findAll();
     }
 
+    /** Gives the bookings of one customer. Calls BookingRepository.findByUser. */
     List<Booking> ofCustomer(long userId) {
         return bookings.findByUser(userId);
     }
 
-    /** Another customer's booking looks the same as one that does not exist. */
+    /** Another customer's booking looks the same as one that does not exist. Calls BookingRepository.findByNumber. */
     public Booking ofCustomer(long userId, String number) {
         return bookings.findByNumber(number).filter(b -> b.userId() != null && b.userId() == userId).orElseThrow(BookingService::notFound);
     }
 
+    /** Finds any booking by its number, for the admin. Calls BookingRepository.findByNumber. */
     Booking get(String number) {
         return bookings.findByNumber(number).orElseThrow(BookingService::notFound);
     }
 
+    /** Gives the vehicles of a booking. Calls BookingRepository.findItems. */
     public List<BookingItem> itemsOf(Booking booking) {
         return bookings.findItems(booking.id());
     }
 
+    /**
+     * Turns the customer's cart into a booking and holds its vehicles while they pay. Calls
+     * VehicleHolds.releaseOverdue, VehicleHolds.releaseUnpaidOf, CartService.of, BookingRepository.insert,
+     * VehicleHolds.hold and BookingRepository.lock.
+     */
     @Transactional
     public Booking startFromCart(long userId, ContactDetails contact) {
         holds.releaseOverdue();
@@ -55,6 +64,10 @@ public class BookingService {
         return bookings.lock(id);
     }
 
+    /**
+     * Moves a paid booking to its next step. Cancelling also puts its vehicles back on sale. Calls get,
+     * BookingRepository.lock, VehicleHolds.release and BookingRepository.changeStatus.
+     */
     @Transactional
     public Booking changeStatus(String number, BookingStatus next) {
         Booking b = bookings.lock(get(number).id());
@@ -69,10 +82,12 @@ public class BookingService {
         return bookings.lock(b.id());
     }
 
+    /** Removes the admin's warning from a booking. Calls get and BookingRepository.setAttention. */
     void clearAttention(String number) {
         bookings.setAttention(get(number).id(), null);
     }
 
+    /** Makes the error for a booking that does not exist. */
     private static ApiException notFound() {
         return ApiException.notFound("This booking");
     }

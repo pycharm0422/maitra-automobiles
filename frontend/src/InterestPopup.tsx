@@ -31,6 +31,7 @@ export function InterestPopup() {
     if (me && !me.newcomer) interestPopup.done();
     if (!me?.newcomer || !due || BUSY_PAGES.some((p) => pathname.startsWith(p))) return;
     let timer: number;
+    /** Opens the form, or tries again in 3 seconds while another window is open. Calls interestPopup.done so that it opens once. */
     const show = () => {
       if (document.querySelector("dialog[open]")) {
         timer = window.setTimeout(show, 3000);
@@ -46,9 +47,11 @@ export function InterestPopup() {
   return open ? <InterestForm close={() => setOpen(false)} /> : null;
 }
 
+/** The "Still deciding?" form inside the pop-up window. */
 function InterestForm({ close }: { close: () => void }) {
   const { me, vehicles, announce } = useStore();
   const { busy, problem, run } = useWork();
+  /** Sends the form to /api/enquiries/interest. Then calls close and announce to thank the customer. */
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;

@@ -23,6 +23,7 @@ class ResendEmailSender implements ServerEmail {
         this.http = builder.clone().requestFactory(factory).baseUrl("https://api.resend.com").build();
     }
 
+    /** Sends one email by calling Resend's web address with the key. */
     @Override
     public void send(String to, String subject, String text) {
         if (settings.resendKey().isBlank()) {
@@ -34,11 +35,13 @@ class ResendEmailSender implements ServerEmail {
                 .retrieve().toBodilessEntity();
     }
 
+    /** Says whether there is a Resend key. */
     @Override
     public boolean ready() {
         return !settings.resendKey().isBlank();
     }
 
+    /** Gives the name for the dashboard. Empty when there is no key. Calls ready. */
     @Override
     public String name() {
         return ready() ? "Resend" : "";

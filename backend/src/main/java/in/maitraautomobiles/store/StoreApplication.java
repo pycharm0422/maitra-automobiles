@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @ConfigurationPropertiesScan
 @EnableScheduling
 public class StoreApplication {
+    /** Starts the server through Spring Boot. */
     public static void main(String[] args) {
         SpringApplication.run(StoreApplication.class, args);
     }

@@ -34,12 +34,17 @@ class PasswordService {
         }
     }
 
+    /** Stores the hash of a new password. Calls checkUsable and UserRepository.setPasswordHash. */
     void set(long userId, String password) {
         checkUsable(password);
         users.setPasswordHash(userId, encoder.encode(password));
     }
 
-    /** Throws unless the password is right. The answer never says whether the account exists. */
+    /**
+     * Throws unless the password is right. The answer never says whether the account exists. Calls
+     * PasswordAttemptRepository.add, PasswordAttemptRepository.recentFor, PasswordAttemptRepository.recentFrom,
+     * PasswordAttemptRepository.remove, UserRepository.passwordHash and PasswordAttemptRepository.clear.
+     */
     void verify(Contact contact, String password, String ip) {
         // Counting the try first stops many guesses sent at the same moment.
         long attempt = attempts.add(contact, ip);

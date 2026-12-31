@@ -16,6 +16,10 @@ public class AdminAccess implements AuthorizationManager<RequestAuthorizationCon
         this.users = users;
     }
 
+    /**
+     * Decides whether this visitor may use an admin address. Spring Security asks it before each one. Calls
+     * UserRepository.isAdmin.
+     */
     @Override
     public AuthorizationDecision authorize(Supplier<? extends Authentication> visitor, RequestAuthorizationContext request) {
         Authentication who = visitor.get();

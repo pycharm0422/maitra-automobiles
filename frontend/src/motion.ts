@@ -33,6 +33,7 @@ export function useReveal<T extends HTMLElement>(shown?: (el: T) => void) {
     const el = ref.current;
     if (!el || still()) return;
     let rise: Animation | undefined;
+    /** Lets the element rise. Calls shown first, for the page that uses it. */
     const show = (box: DOMRectReadOnly) => {
       shown?.(el);
       rise = el.animate([{ opacity: 0, translate: "0 22px" }, { opacity: 1, translate: "0 0" }],
@@ -60,6 +61,7 @@ export function countUp(el: HTMLElement, text: string) {
   if (!number) return;
   const places = number.split(".")[1]?.length ?? 0;
   const start = performance.now();
+  /** Draws one step of the counting, and asks the browser for the next until the time is over. */
   const frame = (now: number) => {
     const done = Math.min((now - start) / 800, 1);
     el.textContent = done === 1 ? text : text.replace(number, (Number(number) * (1 - (1 - done) ** 3)).toFixed(places));
@@ -93,6 +95,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>) {
     const el = ref.current;
     if (!el) return;
     let from = 0, last = 0, speed = 0, frame = 0, dragged = false;
+    /** Moves the list along with the mouse, and remembers how fast it goes. */
     const move = (e: PointerEvent) => {
       const step = last - e.clientX;
       last = e.clientX;
@@ -102,12 +105,14 @@ export function useDrag(ref: RefObject<HTMLElement | null>) {
       speed = speed * 0.6 + step * 0.4;
       el.scrollLeft += step;
     };
+    /** Lets the list slow down by itself after the mouse button is let go. */
     const coast = () => {
       speed *= 0.94;
       el.scrollLeft += speed;
       if (Math.abs(speed) > 0.5) frame = requestAnimationFrame(coast);
       else el.classList.remove("dragging");
     };
+    /** Ends the drag. Calls coast when the list was moving. */
     const up = () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
@@ -115,6 +120,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>) {
       if (dragged && !still()) coast();
       else el.classList.remove("dragging");
     };
+    /** Starts a drag when the left mouse button goes down. */
     const down = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.button) return;
       cancelAnimationFrame(frame);
@@ -125,7 +131,9 @@ export function useDrag(ref: RefObject<HTMLElement | null>) {
       addEventListener("pointerup", up);
       addEventListener("pointercancel", up);
     };
+    /** Stops the click at the end of a drag, so that it does not open a vehicle. */
     const click = (e: MouseEvent) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } };
+    /** Stops the browser from dragging a picture out of the page. */
     const noGhost = (e: DragEvent) => e.preventDefault();
     el.addEventListener("pointerdown", down);
     el.addEventListener("click", click, true);
@@ -143,6 +151,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>) {
 /** A soft circle spreads from the place where a button is pressed. */
 export function useRipples() {
   useEffect(() => {
+    /** Draws the circle on the button that was pressed. */
     const press = (e: PointerEvent) => {
       const button = (e.target as Element).closest?.<HTMLElement>(".button:not(:disabled)");
       if (!button || still()) return;
