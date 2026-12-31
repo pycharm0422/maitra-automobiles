@@ -16,7 +16,9 @@ export interface Booking {
   atStore: boolean; address: string | null; city: string | null; state: string | null; pincode: string | null;
   createdAt: string; paidAt: string | null; holdExpiresAt: string | null;
 }
-export interface Checkout { mode: "razorpay" | "demo"; keyId: string; orderId: string; amount: number; bookingNumber: string }
+/** What the payment window offers. An admin can choose it with the customer. */
+export type PayMethod = "UPI" | "CARD" | "OTHER" | "ANY";
+export interface Checkout { mode: "razorpay" | "demo"; keyId: string; orderId: string; amount: number; bookingNumber: string; customerName: string; phone: string; email: string | null; payMethod: PayMethod }
 /** A page of the business on another site, such as Facebook. */
 export interface SocialLink { name: string; url: string }
 export interface Config {

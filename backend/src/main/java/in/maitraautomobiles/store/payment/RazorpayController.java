@@ -3,6 +3,7 @@ package in.maitraautomobiles.store.payment;
 import in.maitraautomobiles.store.auth.AppUser;
 import in.maitraautomobiles.store.booking.Booking;
 import in.maitraautomobiles.store.booking.BookingService;
+import in.maitraautomobiles.store.booking.PaymentRequests;
 import in.maitraautomobiles.store.common.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -27,27 +28,46 @@ class RazorpayController {
 
     private final PaymentService payments;
     private final BookingService bookings;
+    private final PaymentRequests requests;
     private final RazorpaySignatures signatures;
 
-    RazorpayController(PaymentService payments, BookingService bookings, RazorpaySignatures signatures) {
+    RazorpayController(PaymentService payments, BookingService bookings, PaymentRequests requests,
+                       RazorpaySignatures signatures) {
         this.payments = payments;
         this.bookings = bookings;
+        this.requests = requests;
         this.signatures = signatures;
     }
 
     @PostMapping("/api/bookings/{number}/payment")
     void succeeded(@PathVariable String number, @Valid @RequestBody Success in, @AuthenticationPrincipal AppUser user) {
-        Booking b = bookings.ofCustomer(user.id(), number);
+        accept(bookings.ofCustomer(user.id(), number), in);
+    }
+
+    @PostMapping("/api/pay/{token}/payment")
+    void requestSucceeded(@PathVariable String token, @Valid @RequestBody Success in) {
+        accept(requests.byToken(token), in);
+    }
+
+    @PostMapping("/api/bookings/{number}/payment-failed")
+    void failed(@PathVariable String number, @Valid @RequestBody Failure in, @AuthenticationPrincipal AppUser user) {
+        note(bookings.ofCustomer(user.id(), number), in);
+    }
+
+    @PostMapping("/api/pay/{token}/payment-failed")
+    void requestFailed(@PathVariable String token, @Valid @RequestBody Failure in) {
+        note(requests.byToken(token), in);
+    }
+
+    private void accept(Booking b, Success in) {
         if (!signatures.validPayment(b.providerOrderId(), in.paymentId(), in.signature())) {
-            log.warn("Rejected a payment with a wrong signature for {}", number);
+            log.warn("Rejected a payment with a wrong signature for {}", b.number());
             throw ApiException.badRequest("We could not verify this payment. If money was taken, please contact us.");
         }
         payments.succeeded(b, in.paymentId(), null);
     }
 
-    @PostMapping("/api/bookings/{number}/payment-failed")
-    void failed(@PathVariable String number, @Valid @RequestBody Failure in, @AuthenticationPrincipal AppUser user) {
-        Booking b = bookings.ofCustomer(user.id(), number);
+    private void note(Booking b, Failure in) {
         if (!b.paid()) {
             payments.failed(b, in.paymentId(), null, in.reason());
         }

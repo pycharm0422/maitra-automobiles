@@ -20,6 +20,7 @@ import { Login, LoginDialog, LoginDone, ResetPassword } from "./pages/Login";
 import { Cart } from "./pages/Cart";
 import { CheckoutPage } from "./pages/Checkout";
 import { BookingPage, Bookings } from "./pages/Bookings";
+import { PayPage } from "./pages/Pay";
 import { PolicyPage } from "./pages/Policies";
 
 // Customers never download the dashboard.
@@ -102,6 +103,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="checkout" element={<LoggedIn><CheckoutPage /></LoggedIn>} />
             <Route path="bookings" element={<LoggedIn><Bookings /></LoggedIn>} />
             <Route path="bookings/:number" element={<LoggedIn><BookingPage /></LoggedIn>} />
+            <Route path="pay/:token" element={<PayPage />} />
             <Route path="pages/:page" element={<PolicyPage />} />
             <Route path="admin/:section?" element={<LoggedIn admin><Suspense fallback={<Waiting />}><Admin /></Suspense></LoggedIn>} />
             <Route path="*" element={<NotFound />} />

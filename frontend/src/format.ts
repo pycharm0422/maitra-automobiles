@@ -1,4 +1,4 @@
-import type { BookingStatus, Category, Vehicle } from "./api";
+import type { BookingStatus, Category, PayMethod, Vehicle } from "./api";
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 export const rupees = (n: number) => inr.format(n);
@@ -19,6 +19,10 @@ export const KINDS: Record<Category, { plural: string; path: string }> = {
 export const STATUSES: Record<BookingStatus, string> = {
   PENDING_PAYMENT: "Payment pending", EXPIRED: "Not paid", CONFIRMED: "Confirmed", READY: "Ready for delivery",
   DELIVERED: "Delivered", CANCELLED: "Cancelled",
+};
+export const PAY_METHODS: Record<PayMethod, { name: string; by: string }> = {
+  UPI: { name: "UPI", by: " by UPI" }, CARD: { name: "Card", by: " by card" }, OTHER: { name: "Other: net banking or wallet", by: "" },
+  ANY: { name: "Customer decides while paying", by: "" },
 };
 export const kilometres = (v: Vehicle) => (v.kmDriven === 0 ? "New" : `${number(v.kmDriven)} km`);
 /** The one line under a vehicle's name in lists. */

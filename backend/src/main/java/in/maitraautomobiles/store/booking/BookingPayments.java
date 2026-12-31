@@ -1,5 +1,6 @@
 package in.maitraautomobiles.store.booking;
 
+import in.maitraautomobiles.store.auth.CustomerAccounts;
 import in.maitraautomobiles.store.cart.CartService;
 import in.maitraautomobiles.store.common.ApiException;
 import java.util.Optional;
@@ -13,12 +14,15 @@ public class BookingPayments {
     private final BookingRepository bookings;
     private final VehicleHolds holds;
     private final CartService cart;
+    private final CustomerAccounts customers;
     private final ApplicationEventPublisher events;
 
-    BookingPayments(BookingRepository bookings, VehicleHolds holds, CartService cart, ApplicationEventPublisher events) {
+    BookingPayments(BookingRepository bookings, VehicleHolds holds, CartService cart, CustomerAccounts customers,
+                    ApplicationEventPublisher events) {
         this.bookings = bookings;
         this.holds = holds;
         this.cart = cart;
+        this.customers = customers;
         this.events = events;
     }
 
@@ -53,12 +57,14 @@ public class BookingPayments {
             bookings.setAttention(b.id(), "Paid twice. Refund payment " + paymentId + " in Razorpay.");
             return;
         }
+        long customer = b.userId() != null ? b.userId() : customers.register(b.customerName(), b.phone(), b.email());
+        bookings.setUser(b.id(), customer);
         // The customer may have paid after the hold ran out. Take the vehicles again if they are still there.
         boolean held = b.stockHeld() || holds.tryTake(b.id());
         bookings.confirm(b.id(), held, held ? null
                 : "Paid after the hold ended and a vehicle is no longer in stock. Call the customer, or refund in Razorpay.");
         var items = bookings.findItems(b.id());
-        cart.remove(b.userId(), items.stream().map(BookingItem::vehicleId).toList());
+        cart.remove(customer, items.stream().map(BookingItem::vehicleId).toList());
         events.publishEvent(new BookingConfirmed(bookings.lock(b.id()), items));
     }
 }

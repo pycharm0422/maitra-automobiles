@@ -24,6 +24,18 @@ class UserRepository {
         return db.sql("select " + COLUMNS + " from users where phone = ?").param(phone).query(AppUser.class).optional();
     }
 
+    /** The account with this number, or else the one with this email. */
+    Optional<Long> findId(String phone, String email) {
+        return db.sql("select id from users where phone = :phone or email = :email order by (phone = :phone) desc nulls last limit 1")
+                .param("phone", phone).param("email", email, Types.VARCHAR).query(Long.class).optional();
+    }
+
+    /** Opens an account for someone who has not logged in yet. */
+    void addIfNew(String name, String phone, String email) {
+        db.sql("insert into users (name, phone, email, last_login_at) values (?, ?, ?, null) on conflict do nothing")
+                .param(1, name).param(2, phone).param(3, email, Types.VARCHAR).update();
+    }
+
     boolean isAdmin(long id) {
         return db.sql("select exists (select 1 from users where id = ? and role = 'ADMIN')").param(id).query(Boolean.class).single();
     }

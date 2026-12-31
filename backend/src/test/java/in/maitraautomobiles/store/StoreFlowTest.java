@@ -814,4 +814,94 @@ class StoreFlowTest {
         db.sql("update login_codes set created_at = created_at - interval '2 minutes'").update();
         assertThat(new Browser().login("asha@example.com").get("/api/me").body().path("newcomer").asBoolean()).isFalse();
     }
+
+    // ---- Payments that an admin asks for
+
+    Reply ask(Browser admin, long vehicle, String phone, String email, long amount) {
+        return admin.post("/api/admin/requests", """
+                {"name":"Ravi Chandrasekharan Venkataraman","phone":"%s","email":"%s","vehicleId":%d,"amount":%d,"payMethod":"UPI"}""".formatted(phone, email, vehicle, amount));
+    }
+
+    /** Pays through the link, as a visitor who is not logged in. */
+    Reply payByLink(String token, String paymentId) {
+        Browser visitor = new Browser();
+        Reply started = visitor.post("/api/pay/" + token + "/pay", "");
+        assertThat(started.status()).as(started.text()).isEqualTo(200);
+        assertThat(started.body().path("payMethod").asString()).isEqualTo("UPI");
+        return visitor.post("/api/pay/" + token + "/payment", "{\"paymentId\":\"" + paymentId + "\",\"signature\":\""
+                + Hashing.hmacSha256("key-secret", started.body().path("orderId").asString() + "|" + paymentId) + "\"}");
+    }
+
+    @Test
+    void aCustomerPaysThroughTheLinkOfAnAdminAndIsRegistered() {
+        Browser admin = admin();
+        long scooter = vehicle("Scooter", 2);
+        JsonNode request = ask(admin, scooter, "919876543210", " Ravi@Example.com ", 25000).body();
+        String number = request.path("number").asString();
+        String token = request.path("payToken").asString();
+        assertThat(request.path("phone").asString()).isEqualTo("9876543210");
+        assertThat(stock(scooter)).isEqualTo(1);
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(1);
+        assertThat(db.sql("select hold_expires_at > now() + interval '23 hours' from bookings").query(Boolean.class).single()).isTrue();
+
+        assertThat(admin.post("/api/admin/requests/" + number + "/email", "").status()).isEqualTo(200);
+        verify(mail).send(eq("ravi@example.com"), contains("25,000"), contains("/pay/" + token));
+
+        Reply page = new Browser().get("/api/pay/" + token);
+        assertThat(page.body().path("depositTotal").asLong()).isEqualTo(25000);
+        assertThat(page.text()).doesNotContain("9876543210", "ravi@example.com");
+        assertThat(new Browser().get("/api/pay/wrong").status()).isEqualTo(404);
+        assertThat(new Browser().get("/api/bookings/" + number).status()).isEqualTo(401);
+
+        Browser visitor = new Browser();
+        visitor.post("/api/pay/" + token + "/pay", "");
+        // Starting to pay must not shorten the day.
+        assertThat(db.sql("select hold_expires_at > now() + interval '23 hours' from bookings").query(Boolean.class).single()).isTrue();
+        assertThat(visitor.post("/api/pay/" + token + "/payment", "{\"paymentId\":\"pay_x\",\"signature\":\"wrong\"}").status()).isEqualTo(400);
+        assertThat(payByLink(token, "pay_link").status()).isEqualTo(200);
+
+        assertThat(admin.get("/api/admin/requests/" + number).body().path("status").asString()).isEqualTo("CONFIRMED");
+        assertThat(stock(scooter)).isEqualTo(1);
+        verify(mail).send(eq("ravi@example.com"), contains("is confirmed"), anyString());
+        assertThat(admin.get("/api/admin/customers").text()).contains("+919876543210", "\"lastLoginAt\":null");
+        assertThat(new Browser().post("/api/pay/" + token + "/pay", "").status()).isEqualTo(409);
+
+        // The customer finds the booking after logging in, with either contact, and is no admin.
+        Browser ravi = loginByPhone("9876543210", "+919876543210");
+        assertThat(ravi.get("/api/bookings").body().get(0).path("number").asString()).isEqualTo(number);
+        assertThat(new Browser().login("ravi@example.com").get("/api/bookings").body().size()).isEqualTo(1);
+        assertThat(ravi.get("/api/me").body().path("admin").asBoolean()).isFalse();
+    }
+
+    @Test
+    void aRequestForAKnownCustomerJoinsTheirAccount() {
+        loginByPhone("9876543210", "+919876543210");
+        Browser admin = admin();
+        String token = ask(admin, vehicle("Scooter", 1), "9876543210", "", 5000).body().path("payToken").asString();
+        assertThat(payByLink(token, "pay_1").status()).isEqualTo(200);
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(2);
+        assertThat(admin.get("/api/admin/customers").text()).contains("\"bookings\":1");
+    }
+
+    @Test
+    void aRequestIsCheckedAndCanBeCancelled() {
+        Browser admin = admin();
+        long scooter = vehicle("Scooter", 1);
+        assertThat(ask(admin, scooter, "123", "", 5000).status()).isEqualTo(400);
+        assertThat(ask(admin, scooter, "9876543210", "", 0).status()).isEqualTo(400);
+        assertThat(ask(admin, scooter, "9876543210", "", 1000001).status()).isEqualTo(400);
+        assertThat(ask(admin, scooter, "9876543210", "boss@example.com", 5000).body().path("detail").asString()).contains("admin's");
+        assertThat(stock(scooter)).isEqualTo(1);
+
+        JsonNode request = ask(admin, scooter, "9876543210", "", 5000).body();
+        assertThat(ask(admin, scooter, "9876543211", "", 5000).status()).isEqualTo(409);
+        assertThat(admin.post("/api/admin/requests/" + request.path("number").asString() + "/email", "").status()).isEqualTo(400);
+        assertThat(admin.call("DELETE", "/api/admin/requests/" + request.path("number").asString(), "").status()).isEqualTo(200);
+        assertThat(stock(scooter)).isEqualTo(1);
+        assertThat(new Browser().post("/api/pay/" + request.path("payToken").asString() + "/pay", "").status()).isEqualTo(409);
+
+        Browser customer = new Browser().login("asha@example.com");
+        assertThat(ask(customer, scooter, "9876543210", "", 5000).status()).isEqualTo(403);
+        assertThat(customer.get("/api/admin/requests").status()).isEqualTo(403);
+    }
 }

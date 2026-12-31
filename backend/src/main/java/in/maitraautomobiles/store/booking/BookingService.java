@@ -30,7 +30,7 @@ public class BookingService {
 
     /** Another customer's booking looks the same as one that does not exist. */
     public Booking ofCustomer(long userId, String number) {
-        return bookings.findByNumber(number).filter(b -> b.userId() == userId).orElseThrow(BookingService::notFound);
+        return bookings.findByNumber(number).filter(b -> b.userId() != null && b.userId() == userId).orElseThrow(BookingService::notFound);
     }
 
     Booking get(String number) {

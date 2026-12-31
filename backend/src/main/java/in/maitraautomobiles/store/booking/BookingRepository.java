@@ -13,10 +13,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class BookingRepository {
     private static final String SELECT = """
-            select b.id, b.number, b.user_id, u.email, b.customer_name, b.phone, b.at_store, b.address, b.city, b.state, b.pincode,
+            select b.id, b.number, b.user_id, coalesce(b.contact_email, u.email) as email, b.customer_name, b.phone, b.at_store, b.address, b.city, b.state, b.pincode,
                    b.status, b.price_total, b.deposit_total, b.provider_order_id, b.stock_held, b.hold_expires_at,
-                   b.attention, b.created_at, b.paid_at
-            from bookings b join users u on u.id = b.user_id\s""";
+                   b.attention, b.created_at, b.paid_at, b.pay_token, b.pay_method
+            from bookings b left join users u on u.id = b.user_id\s""";
 
     private final JdbcClient db;
 
@@ -38,6 +38,14 @@ class BookingRepository {
 
     Optional<Booking> findByProviderOrder(String orderId) {
         return db.sql(SELECT + "where b.provider_order_id = ?").param(orderId).query(Booking.class).optional();
+    }
+
+    List<Booking> findRequests() {
+        return db.sql(SELECT + "where b.pay_token is not null order by b.id desc limit 200").query(Booking.class).list();
+    }
+
+    Optional<Booking> findByPayToken(String token) {
+        return db.sql(SELECT + "where b.pay_token = ?").param(token).query(Booking.class).optional();
     }
 
     List<BookingItem> findItems(long bookingId) {
@@ -68,32 +76,59 @@ class BookingRepository {
     }
 
     long insert(long userId, ContactDetails c, List<Vehicle> vehicles) {
-        long sequence = db.sql("select nextval('booking_number_seq')").query(Long.class).single();
-        String number = "MA%d-%d".formatted(ZonedDateTime.now(IndiaTime.ZONE).getYear() % 100, sequence);
         long id = db.sql("""
                 insert into bookings (number, user_id, customer_name, phone, at_store, address, city, state, pincode,
                                       price_total, deposit_total)
                 values (:number, :user, :name, :phone, :atStore, :address, :city, :state, :pincode, :price, :deposit)
                 returning id""")
-                .param("number", number).param("user", userId).param("name", c.name().trim())
+                .param("number", nextNumber()).param("user", userId).param("name", c.name().trim())
                 .param("phone", Phone.local(c.phone())).param("atStore", c.atStore())
                 .param("address", c.address(), Types.VARCHAR).param("city", c.city(), Types.VARCHAR)
                 .param("state", c.state(), Types.VARCHAR).param("pincode", c.pincode(), Types.VARCHAR)
                 .param("price", vehicles.stream().mapToLong(Vehicle::price).sum())
                 .param("deposit", vehicles.stream().mapToLong(Vehicle::deposit).sum())
                 .query(Long.class).single();
-        for (Vehicle v : vehicles) {
-            db.sql("insert into booking_items (booking_id, vehicle_id, vehicle_name, price, deposit) values (?, ?, ?, ?, ?)")
-                    .params(id, v.id(), v.fullName(), v.price(), v.deposit()).update();
-        }
+        vehicles.forEach(v -> addItem(id, v, v.deposit()));
         return id;
     }
 
-    /** Marks the vehicles as held for this booking and restarts its 30 minutes. */
+    /** The customer collects the vehicle at the store, and pays the amount that the admin chose. */
+    long insertRequest(RequestInput in, String token, Vehicle vehicle) {
+        long id = db.sql("""
+                insert into bookings (number, customer_name, phone, contact_email, at_store, price_total, deposit_total,
+                                      pay_token, pay_method)
+                values (:number, :name, :phone, :email, true, :price, :amount, :token, :method) returning id""")
+                .param("number", nextNumber()).param("name", in.name().trim()).param("phone", Phone.local(in.phone()))
+                .param("email", in.email(), Types.VARCHAR).param("price", vehicle.price()).param("amount", in.amount())
+                .param("token", token).param("method", in.payMethod().name())
+                .query(Long.class).single();
+        addItem(id, vehicle, in.amount());
+        return id;
+    }
+
+    private String nextNumber() {
+        long sequence = db.sql("select nextval('booking_number_seq')").query(Long.class).single();
+        return "MA%d-%d".formatted(ZonedDateTime.now(IndiaTime.ZONE).getYear() % 100, sequence);
+    }
+
+    private void addItem(long bookingId, Vehicle v, long deposit) {
+        db.sql("insert into booking_items (booking_id, vehicle_id, vehicle_name, price, deposit) values (?, ?, ?, ?, ?)")
+                .params(bookingId, v.id(), v.fullName(), v.price(), deposit).update();
+    }
+
+    void setUser(long id, long userId) {
+        db.sql("update bookings set user_id = ? where id = ?").params(userId, id).update();
+    }
+
+    void holdForADay(long id) {
+        db.sql("update bookings set hold_expires_at = now() + interval '24 hours' where id = ?").param(id).update();
+    }
+
+    /** Marks the vehicles as held for this booking for at least 30 more minutes. */
     void startHold(long id) {
         db.sql("""
                 update bookings set status = 'PENDING_PAYMENT', stock_held = true,
-                  hold_expires_at = now() + interval '30 minutes' where id = ?""").param(id).update();
+                  hold_expires_at = greatest(hold_expires_at, now() + interval '30 minutes') where id = ?""").param(id).update();
     }
 
     void close(long id, BookingStatus status) {

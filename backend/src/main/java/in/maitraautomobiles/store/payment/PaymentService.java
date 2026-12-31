@@ -2,6 +2,7 @@ package in.maitraautomobiles.store.payment;
 
 import in.maitraautomobiles.store.booking.Booking;
 import in.maitraautomobiles.store.booking.BookingPayments;
+import in.maitraautomobiles.store.booking.PayMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class PaymentService {
     /** What the browser needs to open the payment window. The amount is in paise. */
-    record Checkout(String mode, String keyId, String orderId, long amount, String bookingNumber) {}
+    record Checkout(String mode, String keyId, String orderId, long amount, String bookingNumber, String customerName,
+                    String phone, String email, PayMethod payMethod) {}
 
     private final PaymentGateway gateway;
     private final PaymentRepository payments;
@@ -29,7 +31,8 @@ class PaymentService {
             orderId = gateway.createOrder(b.number(), b.depositTotal());
             bookings.saveProviderOrder(b, orderId);
         }
-        return new Checkout(gateway.mode(), gateway.publicKey(), orderId, b.depositTotal() * 100, b.number());
+        return new Checkout(gateway.mode(), gateway.publicKey(), orderId, b.depositTotal() * 100, b.number(),
+                b.customerName(), b.phone(), b.email(), b.payMethod() == null ? PayMethod.ANY : b.payMethod());
     }
 
     /**

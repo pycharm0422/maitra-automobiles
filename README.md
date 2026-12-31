@@ -226,3 +226,20 @@ In the Razorpay dashboard:
 - A booking is confirmed only after Razorpay's signature is checked, from the browser or from the webhook.
 - A payment that arrives after the vehicle was sold, or a second payment for one booking, is flagged on the dashboard.
 - Refunds are made in Razorpay's dashboard. Cancelling a booking here only puts the vehicle back on sale.
+
+### Booking for a customer
+
+Under Admin > Payment requests, an admin enters a customer's name, mobile number, vehicle, amount and payment type (UPI,
+card, or net banking and wallets). An email is optional. The store then makes a secret payment link, which the customer opens
+without logging in. The admin can:
+
+- show the QR code of the link, for the customer's phone camera;
+- take the payment on the same screen. On a computer, Razorpay's window shows a UPI QR code that any UPI app can scan;
+- send the link on WhatsApp. This opens WhatsApp with the message ready, and the admin presses Send. Sending without that
+  needs the paid WhatsApp Business API;
+- send the link by email. The first email goes out by itself.
+
+The vehicle leaves the stock for 24 hours when the request is made, and stays out once it is paid. The payment registers the
+customer with the name, number and email, or joins the booking to the account that has that number or email. An admin's own number
+or email is refused, because the customer would become an admin. The link works on the customer's phone only if the store
+is reachable from the internet, so not on `localhost` or a private codespace port.

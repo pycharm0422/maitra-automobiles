@@ -5,9 +5,9 @@ import { rupees } from "../format";
 import type { PaymentWindow } from "./types";
 
 /** A pretend payment screen that stands in for Razorpay until the account is connected. */
-export const payInDemo: PaymentWindow = async ({ booking }) => {
-  const success = await ask(booking.depositTotal);
-  await api("POST", `/bookings/${booking.number}/demo-payment`, { success });
+export const payInDemo: PaymentWindow = async ({ checkout, path }) => {
+  const success = await ask(checkout.amount / 100);
+  await api("POST", `${path}/demo-payment`, { success });
   return success ? { paid: true } : { paid: false, reason: "The bank declined the payment (demo)." };
 };
 

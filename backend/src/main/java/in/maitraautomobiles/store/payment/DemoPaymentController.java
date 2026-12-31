@@ -3,6 +3,7 @@ package in.maitraautomobiles.store.payment;
 import in.maitraautomobiles.store.auth.AppUser;
 import in.maitraautomobiles.store.booking.Booking;
 import in.maitraautomobiles.store.booking.BookingService;
+import in.maitraautomobiles.store.booking.PaymentRequests;
 import in.maitraautomobiles.store.common.ApiException;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,15 +20,25 @@ class DemoPaymentController {
 
     private final PaymentService payments;
     private final BookingService bookings;
+    private final PaymentRequests requests;
 
-    DemoPaymentController(PaymentService payments, BookingService bookings) {
+    DemoPaymentController(PaymentService payments, BookingService bookings, PaymentRequests requests) {
         this.payments = payments;
         this.bookings = bookings;
+        this.requests = requests;
     }
 
     @PostMapping("/api/bookings/{number}/demo-payment")
     void choose(@PathVariable String number, @RequestBody Choice in, @AuthenticationPrincipal AppUser user) {
-        Booking b = bookings.ofCustomer(user.id(), number);
+        finish(bookings.ofCustomer(user.id(), number), in);
+    }
+
+    @PostMapping("/api/pay/{token}/demo-payment")
+    void chooseForRequest(@PathVariable String token, @RequestBody Choice in) {
+        finish(requests.byToken(token), in);
+    }
+
+    private void finish(Booking b, Choice in) {
         if (b.providerOrderId() == null) {
             throw ApiException.badRequest("Start the payment first.");
         }

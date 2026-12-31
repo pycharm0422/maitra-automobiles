@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { api, get, message, type Booking, type Checkout } from "../api";
+import { get, type Booking } from "../api";
 import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
 import { date, localPhone, rupees } from "../format";
-import { openPaymentWindow, type Outcome } from "../payment";
+import { pay as openPayment, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
 
@@ -43,16 +43,11 @@ export function BookingPage() {
   const pay = useCallback(async (booking: Booking) => {
     setBusy(true);
     setOutcome(undefined);
-    try {
-      const checkout = await api<Checkout>("POST", `/bookings/${booking.number}/pay`);
-      setOutcome(await openPaymentWindow({ checkout, booking, email: me?.email ?? "" }));
-    } catch (e) {
-      setOutcome({ paid: false, reason: message(e) });
-    }
+    setOutcome(await openPayment(`/bookings/${booking.number}`));
     setData(await get<Booking>(`/bookings/${booking.number}`).catch(() => booking));
     refresh();
     setBusy(false);
-  }, [me, refresh, setData]);
+  }, [refresh, setData]);
 
   // Checkout sends the customer here to pay straight away. Clearing the flag stops a page refresh from paying again.
   useEffect(() => {

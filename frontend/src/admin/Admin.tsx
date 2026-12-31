@@ -8,11 +8,13 @@ import { Customers } from "./Customers";
 import { Enquiries } from "./Enquiries";
 import { Overview } from "./Overview";
 import { Payments } from "./Payments";
+import { Requests } from "./requests/Requests";
 import { Settings } from "./settings/Settings";
 
 /** To add a dashboard section, write its component and add a line here. */
 const SECTIONS: Record<string, [string, ComponentType]> = {
   overview: ["Overview", Overview], vehicles: ["Vehicles", AdminVehicles], bookings: ["Bookings", AdminBookings],
+  requests: ["Payment requests", Requests],
   enquiries: ["Enquiries", Enquiries], carts: ["Carts", Carts], payments: ["Payments", Payments], customers: ["Customers", Customers],
   settings: ["Settings", Settings],
 };
