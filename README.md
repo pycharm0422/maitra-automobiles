@@ -103,6 +103,19 @@ In test and qa the login code is random. After asking for one, read it with this
 docker compose -f docker-compose.test.yml logs store | grep "login code"
 ```
 
+### To open test or qa on your phone
+
+1. Put the phone and the computer on the same Wi-Fi, one that you trust.
+2. Put the line `OPEN_TO=0.0.0.0` in the file `.env`, then stop the store and start it again with the same command.
+3. Find the computer's address: `ipconfig getifaddr en0` on a Mac, `ipconfig` on Windows (IPv4 Address), `hostname -I` on Linux.
+4. Open `http://<that address>:8081` on the phone, or `:8082` for qa. Type `http://`, not `https://`.
+
+If the page does not open, allow Docker in the computer's firewall. To scan the QR code of a payment request, open the dashboard
+at that same address on the computer, because a phone cannot open `localhost`. Remove the line when you have finished.
+
+In a GitHub codespace, no setting is needed. Open the Ports tab, copy the address of port 8081 and open it on the phone. A private
+port asks for your GitHub login. A public port does not, so set it back to private when you have finished.
+
 ### To see Razorpay's own payment window
 
 Without keys the store shows a pretend payment screen. To use Razorpay in its test mode, where no real money moves, make test
