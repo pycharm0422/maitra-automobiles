@@ -44,9 +44,12 @@ public class BookingPayments {
         return bookings.lock(b.id());
     }
 
-    /** Remembers the payment company's order for this booking. Calls BookingRepository.setProviderOrder. */
-    public void saveProviderOrder(Booking booking, String orderId) {
-        bookings.setProviderOrder(booking.id(), orderId);
+    /**
+     * Remembers the payment company's order for this booking, unless another request was faster. Returns the one order
+     * that everybody must use. Calls BookingRepository.setProviderOrder.
+     */
+    public String saveProviderOrder(Booking booking, String orderId) {
+        return bookings.setProviderOrder(booking.id(), booking.providerOrderId(), orderId);
     }
 
     /** Finds the booking that a payment company's order belongs to. Calls BookingRepository.findByProviderOrder. */

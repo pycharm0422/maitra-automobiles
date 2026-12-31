@@ -24,16 +24,16 @@ class PaymentService {
     }
 
     /**
-     * A retry uses the same order, so the company itself can refuse to take the money twice. Calls
-     * BookingPayments.prepare, PaymentGateway.made, PaymentGateway.createOrder, BookingPayments.saveProviderOrder,
+     * A retry uses the same order, so the company itself can refuse to take the money twice. When two people press Pay
+     * at the same moment, both get the order that was stored first. The other order is never shown to anybody, so
+     * nobody can pay it. Calls BookingPayments.prepare, PaymentGateway.made, PaymentGateway.createOrder, BookingPayments.saveProviderOrder,
      * PaymentGateway.mode and PaymentGateway.publicKey.
      */
     Checkout start(Booking booking) {
         Booking b = bookings.prepare(booking);
         String orderId = b.providerOrderId();
         if (orderId == null || !gateway.made(orderId)) {
-            orderId = gateway.createOrder(b.number(), b.depositTotal());
-            bookings.saveProviderOrder(b, orderId);
+            orderId = bookings.saveProviderOrder(b, gateway.createOrder(b.number(), b.depositTotal()));
         }
         return new Checkout(gateway.mode(), gateway.publicKey(), orderId, b.depositTotal() * 100, b.number(),
                 b.customerName(), b.phone(), b.email(), b.payMethod() == null ? PayMethod.ANY : b.payMethod());

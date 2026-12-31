@@ -233,6 +233,7 @@ In the Razorpay dashboard:
 
 - Starting a booking takes the vehicle out of stock for 30 minutes, so two people cannot pay for the last one.
 - A booking is confirmed only after Razorpay's signature is checked, from the browser or from the webhook.
+- A booking has one Razorpay order, even when Pay is pressed on several phones at once, so Razorpay can refuse a second payment.
 - A payment that arrives after the vehicle was sold, or a second payment for one booking, is flagged on the dashboard.
 - Refunds are made in Razorpay's dashboard. Cancelling a booking here only puts the vehicle back on sale.
 

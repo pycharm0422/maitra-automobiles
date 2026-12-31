@@ -180,8 +180,13 @@ class BookingRepository {
                 .param(1, attention, Types.VARCHAR).param(2, id).update();
     }
 
-    /** Stores the payment company's order for this booking. */
-    void setProviderOrder(long id, String orderId) {
-        db.sql("update bookings set provider_order_id = ? where id = ?").params(orderId, id).update();
+    /**
+     * Stores the payment company's order in place of the earlier one, which is null at first. Changes nothing if
+     * somebody else stored another order meanwhile. Returns the order that the booking has now.
+     */
+    String setProviderOrder(long id, String earlier, String orderId) {
+        db.sql("update bookings set provider_order_id = ? where id = ? and provider_order_id is not distinct from ?")
+                .param(1, orderId).param(2, id).param(3, earlier, Types.VARCHAR).update();
+        return db.sql("select provider_order_id from bookings where id = ?").param(id).query(String.class).single();
     }
 }

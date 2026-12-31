@@ -85,10 +85,18 @@ class BookingRepositoryTest extends DatabaseTest {
     }
 
     @Test
+    void anOrderIsReplacedOnlyByARequestThatKnewIt() {
+        long id = book();
+        assertThat(bookings.setProviderOrder(id, null, "demo_1")).isEqualTo("demo_1");
+        assertThat(bookings.setProviderOrder(id, "demo_1", "order_1")).isEqualTo("order_1");
+        assertThat(bookings.setProviderOrder(id, null, "order_2")).as("too late").isEqualTo("order_1");
+    }
+
+    @Test
     void aPaidBookingNoLongerRunsOut() {
         long id = book();
         bookings.startHold(id);
-        bookings.setProviderOrder(id, "order_1");
+        bookings.setProviderOrder(id, null, "order_1");
         assertThat(bookings.findByProviderOrder("order_1")).get().extracting(Booking::id).isEqualTo(id);
         bookings.confirm(id, true, "Look at this");
         Booking b = bookings.lock(id);

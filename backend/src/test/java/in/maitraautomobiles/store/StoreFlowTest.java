@@ -21,12 +21,20 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +59,8 @@ class StoreFlowTest {
     static volatile boolean razorpayDown;
     static volatile boolean keysRefused;
     static volatile String lastOrderRequest;
+    /** When set, Razorpay answers only once this many requests for an order have arrived. */
+    static volatile CountDownLatch waitForAll;
     static final HttpServer RAZORPAY = startRazorpay();
 
     @DynamicPropertySource
@@ -64,16 +74,31 @@ class StoreFlowTest {
             s.createContext("/v1/orders", x -> {
                 lastOrderRequest = x.getRequestHeaders().getFirst("Authorization") + " "
                         + new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                waitForTheOthers();
                 byte[] out = ("{\"id\":\"order_" + ORDERS.incrementAndGet() + "\"}").getBytes();
                 x.getResponseHeaders().add("Content-Type", "application/json");
                 x.sendResponseHeaders(keysRefused ? 401 : razorpayDown ? 500 : 200, out.length);
                 x.getResponseBody().write(out);
                 x.close();
             });
+            s.setExecutor(Executors.newCachedThreadPool(Thread.ofPlatform().daemon().factory()));
             s.start();
             return s;
         } catch (Exception e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    /** Holds a reply back until waitForAll is complete, for 5 seconds at most. */
+    static void waitForTheOthers() {
+        CountDownLatch all = waitForAll;
+        if (all != null) {
+            all.countDown();
+            try {
+                all.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
@@ -88,6 +113,7 @@ class StoreFlowTest {
     void clean() {
         db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
         razorpayDown = false;
+        waitForAll = null;
         org.mockito.Mockito.when(mail.ready()).thenReturn(true);
         keysRefused = false;
     }
@@ -492,6 +518,27 @@ class StoreFlowTest {
         assertThat(stock(suv)).isEqualTo(4);
         verify(mail, times(1)).send(eq("asha@example.com"), contains("is confirmed"), anyString());
         assertThat(db.sql("select attention from bookings").query(String.class).single()).contains("Paid twice");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "demo_old")
+    void payPressedOnThreePhonesAtTheSameMomentGivesOneOrder(String earlierOrder) throws Exception {
+        Browser b = new Browser().login("asha@example.com");
+        String number = b.book(vehicle("SUV", 1)).path("number").asString();
+        db.sql("update bookings set provider_order_id = ?").param(1, earlierOrder, java.sql.Types.VARCHAR).update();
+        waitForAll = new CountDownLatch(3);
+        Set<String> orders = new HashSet<>();
+        try (var pool = Executors.newFixedThreadPool(3)) {
+            for (var f : pool.invokeAll(Collections.<Callable<String>>nCopies(3, () -> b.startPayment(number)))) {
+                orders.add(f.get());
+            }
+        }
+        assertThat(waitForAll.getCount()).as("all three asked Razorpay at once").isZero();
+        assertThat(orders).hasSize(1);
+        assertThat(b.startPayment(number)).isIn(orders);
+        assertThat(b.finishPayment(number, orders.iterator().next(), "pay_1").status()).isEqualTo(200);
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
     }
 
     @Test

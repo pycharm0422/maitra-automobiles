@@ -27,6 +27,7 @@ class PaymentServiceTest {
         when(gateway.publicKey()).thenReturn("rzp_test_x");
         when(gateway.createOrder("MA26-1001", 5000)).thenReturn("order_1");
         when(bookings.prepare(any())).thenAnswer(x -> x.getArgument(0));
+        when(bookings.saveProviderOrder(any(), any())).thenAnswer(x -> x.getArgument(1));
     }
 
     @Test
@@ -35,6 +36,12 @@ class PaymentServiceTest {
         assertThat(payments.start(b)).isEqualTo(new PaymentService.Checkout("razorpay", "rzp_test_x", "order_1", 500000, "MA26-1001", "Asha",
                 "9876543210", "asha@example.com", PayMethod.ANY));
         verify(bookings).saveProviderOrder(b, "order_1");
+    }
+
+    @Test
+    void theCustomerGetsTheStoredOrderWhenAnotherRequestWasFaster() {
+        when(bookings.saveProviderOrder(any(), any())).thenReturn("order_first");
+        assertThat(payments.start(Samples.booking().build()).orderId()).isEqualTo("order_first");
     }
 
     @Test
