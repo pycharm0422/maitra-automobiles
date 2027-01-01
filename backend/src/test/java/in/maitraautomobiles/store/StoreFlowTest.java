@@ -154,6 +154,14 @@ class StoreFlowTest {
             return this;
         }
 
+        /** Chooses a password on the password page, with a code sent to this email. */
+        Reply setPassword(String email, String password) {
+            db.sql("delete from login_codes").update();
+            assertThat(post("/api/auth/code", "{\"contact\":\"" + email + "\"}").status()).isEqualTo(200);
+            return post("/api/auth/verify", "{\"contact\":\"" + email + "\",\"code\":\"" + sentCode(email)
+                    + "\",\"password\":\"" + password + "\"}");
+        }
+
         /** Puts vehicles in the cart and starts a booking. */
         JsonNode book(long... vehicleIds) {
             for (long id : vehicleIds) {
@@ -1015,6 +1023,30 @@ class StoreFlowTest {
         assertThat(email(admin, number, "ravi@example.com").open(byEmail).status()).isEqualTo(200);
         assertThat(byEmail.get("/api/bookings").body().size()).isEqualTo(2);
         assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(2);
+    }
+
+    @Test
+    void aPasswordSetAfterTheLinkStaysInTheSameAccountWithTheEmailThatProvedIt() {
+        new Browser().login("taken@example.com");
+        Browser admin = admin();
+        String number = ask(admin, vehicle("Scooter", 1), "9876543210", "", 25000).body().path("number").asString();
+        Browser ravi = new Browser();
+        whatsApp(admin, number).open(ravi);
+        long accounts = db.sql("select count(*) from users").query(Long.class).single();
+
+        assertThat(ravi.setPassword("taken@example.com", "green mango").status()).isEqualTo(409);
+        assertThat(ravi.setPassword("ravi@example.com", "green mango").status()).isEqualTo(200);
+        JsonNode me = ravi.get("/api/me").body();
+        assertThat(me.path("phone").asString()).isEqualTo("+919876543210");
+        assertThat(me.path("email").asString()).isEqualTo("ravi@example.com");
+        assertThat(me.path("hasPassword").asBoolean()).isTrue();
+
+        for (String contact : List.of("ravi@example.com", "9876543210")) {
+            Browser later = new Browser();
+            assertThat(later.post("/api/auth/password", credentials(contact, "green mango")).status()).isEqualTo(200);
+            assertThat(later.get("/api/bookings").body().get(0).path("number").asString()).isEqualTo(number);
+        }
+        assertThat(db.sql("select count(*) from users").query(Long.class).single()).isEqualTo(accounts);
     }
 
     @Test

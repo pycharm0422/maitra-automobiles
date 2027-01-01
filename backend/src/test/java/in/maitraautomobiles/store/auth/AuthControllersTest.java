@@ -55,7 +55,7 @@ class AuthControllersTest {
 
     @Test
     void aRightCodeLogsInAndCanSetAPassword() {
-        auth.verify(new AuthController.CodeInput("e", "123456", "Asha", "green mango"), request, response);
+        auth.verify(new AuthController.CodeInput("e", "123456", "Asha", "green mango"), null, request, response);
         var order = inOrder(passwords, codes, accounts, sessions);
         order.verify(passwords).checkUsable("green mango");
         order.verify(codes).verify(EMAIL, "123456");
@@ -65,9 +65,28 @@ class AuthControllersTest {
     }
 
     @Test
+    void someoneLoggedInKeepsTheirAccountWhenTheyChooseAPassword() {
+        when(accounts.addContact(8, EMAIL)).thenReturn(Samples.customer(8));
+        auth.verify(new AuthController.CodeInput("e", "123456", null, "green mango"), Samples.customer(8), request, response);
+        verify(codes).verify(EMAIL, "123456");
+        verify(passwords).set(8, "green mango");
+        verify(sessions).open(Samples.customer(8), request, response);
+        verify(accounts, never()).signIn(any(), any());
+    }
+
+    @Test
+    void noPasswordIsSetWhenTheContactBelongsToAnotherAccount() {
+        doThrow(ApiException.conflict("taken")).when(accounts).addContact(8, EMAIL);
+        assertThatThrownBy(() -> auth.verify(new AuthController.CodeInput("e", "123456", null, "green mango"), Samples.customer(8), request, response))
+                .hasMessage("taken");
+        verify(passwords, never()).set(anyLong(), any());
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
     void aWrongCodeOrPasswordNeverOpensASession() {
         doThrow(ApiException.badRequest("no")).when(codes).verify(any(), any());
-        assertThatThrownBy(() -> auth.verify(new AuthController.CodeInput("e", "000000", null, null), request, response)).hasMessage("no");
+        assertThatThrownBy(() -> auth.verify(new AuthController.CodeInput("e", "000000", null, null), null, request, response)).hasMessage("no");
         doThrow(ApiException.badRequest("no")).when(passwords).verify(any(), any(), any());
         assertThatThrownBy(() -> auth.password(new AuthController.PasswordInput("e", "x"), request, response)).hasMessage("no");
         verifyNoInteractions(accounts, sessions);

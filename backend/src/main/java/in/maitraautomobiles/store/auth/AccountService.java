@@ -33,11 +33,15 @@ class AccountService {
     }
 
     /**
-     * Puts a proven email or number in an account. Refuses one that another account has. Calls UserRepository.get,
-     * AdminPhone.current, UserRepository.setContact and withRole.
+     * Puts a proven email or number in an account, unless it is there already. Refuses one that another account has.
+     * Calls UserRepository.get, AdminPhone.current, UserRepository.setContact and withRole.
      */
     AppUser addContact(long userId, Contact proven) {
-        String oldPhone = users.get(userId).phone();
+        AppUser user = users.get(userId);
+        if (proven.value().equals(proven.kind() == Contact.Kind.EMAIL ? user.email() : user.phone())) {
+            return withRole(user);
+        }
+        String oldPhone = user.phone();
         if (proven.kind() == Contact.Kind.MOBILE && oldPhone != null && oldPhone.equals(adminPhone.current())) {
             throw ApiException.badRequest("This is the admin number. Change it in Admin, under Settings.");
         }

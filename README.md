@@ -143,7 +143,8 @@ the dev profile where other people can open it.
 
 - Logging in and signing up are one step. One box takes an email or a mobile number, and the code that we send opens an
   account for someone new. A `+91`, `91` or `0` in front of a mobile number is removed.
-- They can use a password or Google instead. A password is set in My account.
+- They can use a password or Google instead. A password is set in My account. The email or number that
+  confirms it is added to the same account.
 - The admin chooses email, mobile or both in the dashboard, under Settings. The store refuses a choice that would lock the
   admin out.
 - An email or number is saved only after its code is right. My account lets people add the other one.

@@ -71,6 +71,14 @@ class AccountServiceTest {
     }
 
     @Test
+    void aContactThatTheAccountHasAlreadyChangesNothing() {
+        AppUser boss = stored(1, "asha@example.com", "+919000000001", "ADMIN");
+        assertThat(accounts.addContact(1, ASHA)).isEqualTo(boss);
+        assertThat(accounts.addContact(1, new Contact(Contact.Kind.MOBILE, "+919000000001"))).isEqualTo(boss);
+        verify(users, never()).setContact(anyLong(), any());
+    }
+
+    @Test
     void theAdminNumberCannotBeReplacedUnderMyAccount() {
         stored(1, null, "+919000000001", "ADMIN");
         assertThatThrownBy(() -> accounts.addContact(1, NEW_NUMBER)).hasMessageContaining("admin number");

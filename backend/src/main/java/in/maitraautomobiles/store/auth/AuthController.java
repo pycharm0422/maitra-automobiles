@@ -67,18 +67,21 @@ class AuthController {
 
     /**
      * A right code proves who the visitor is, so it can open an account, log in, or replace a forgotten password.
+     * Someone who is logged in and chooses a password keeps their account, and the proven contact is added to it.
      * Calls ContactReader.read, LoginWays.check, PasswordService.checkUsable, LoginCodeService.verify,
-     * AccountService.signIn, PasswordService.set and SessionOpener.open.
+     * AccountService.addContact or AccountService.signIn, PasswordService.set and SessionOpener.open.
      */
     @PostMapping("/verify")
-    void verify(@Valid @RequestBody CodeInput in, HttpServletRequest request, HttpServletResponse response) {
+    void verify(@Valid @RequestBody CodeInput in, @AuthenticationPrincipal AppUser loggedIn, HttpServletRequest request,
+                HttpServletResponse response) {
         Contact contact = contacts.read(in.contact());
         ways.check(contact);
         if (in.password() != null) {
             passwords.checkUsable(in.password());
         }
         codes.verify(contact, in.code());
-        AppUser user = accounts.signIn(contact, in.name());
+        AppUser user = loggedIn != null && in.password() != null
+                ? accounts.addContact(loggedIn.id(), contact) : accounts.signIn(contact, in.name());
         if (in.password() != null) {
             passwords.set(user.id(), in.password());
         }

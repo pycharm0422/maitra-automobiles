@@ -83,18 +83,19 @@ function PasswordForm({ way, typed: [contact, setContact], finish, leave }: { wa
   );
 }
 
-/** Sets a first password, or replaces a forgotten one. */
+/** Sets a first password, or replaces a forgotten one. Someone who is logged in stays in their own account. */
 export function ResetPassword() {
   useTitle("Choose a new password");
-  const { config } = useStore();
+  const { config, me } = useStore();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   if (!config) return <Waiting />;
   return (
     <section className="narrow">
       <h1>Choose a new password</h1>
-      <p>Confirm with a code, and the new password replaces the old one.</p>
-      <CodeStep way={loginWay(config)} send="Send me a code" finish="Save and log in" confirm={async (contact, code) => {
+      <p>{me ? `Confirm with a code. The ${WAYS[loginWay(config)].name} you enter is saved in this account, and you can log in with it and the new password.`
+        : "Confirm with a code, and the new password replaces the old one."}</p>
+      <CodeStep way={loginWay(config)} send="Send me a code" finish={me ? "Save password" : "Save and log in"} confirm={async (contact, code) => {
         await api("POST", "/auth/verify", { contact, code, password });
         navigate(DONE, { replace: true });
       }}>

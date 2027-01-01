@@ -122,6 +122,16 @@ it("ResetPassword saves the new password with the code", async () => {
   expect(last("POST", "/auth/verify")!.body).toEqual({ contact: "asha@example.com", code: "123456", password: "green mango" });
 });
 
+it("ResetPassword tells someone who is logged in that the email or number joins their account", async () => {
+  server({ "GET /me": asha });
+  const { user } = show(<ResetPassword />, { at: "/reset", path: "/reset" });
+  expect(await screen.findByText(/is saved in this account/)).toBeTruthy();
+  server({ ...sent, "GET /me": asha });
+  await user.type(screen.getByLabelText(/New password/), "green mango");
+  await user.type(screen.getByLabelText("Email or mobile number"), "asha@example.com{Enter}");
+  expect(await screen.findByRole("button", { name: "Save password" })).toBeTruthy();
+});
+
 describe("Account", () => {
   const open = async (more = {}) => {
     server({ "GET /me": asha, ...more });
