@@ -211,6 +211,21 @@ December 2026 they cost about $13.30 a month before tax. The file itself creates
 Later versions do not go live by themselves. When the tests for a change have passed on GitHub, open the server in Render and
 choose Manual Deploy.
 
+### A free copy for trying things out
+
+`render-free.yaml` describes a second store on Render's free plan, for development and testing only.
+
+1. Choose New > Blueprint, connect this repository, and write `render-free.yaml` as the Blueprint Path.
+2. Check that the plan shows no cost, then choose Deploy Blueprint. The first start can take several minutes.
+3. Log in with the admin number `111111111`. The code is on the server's Logs page: search for `login code`.
+
+It uses the qa profile, with sample vehicles and pretend payments. To see Razorpay's window, add `RAZORPAY_KEY_ID` and
+`RAZORPAY_KEY_SECRET` with test keys on the server's Environment page. Do not use the dev profile on the internet, because its
+login code is always the same.
+
+A free server sleeps after 15 minutes without visitors and cannot send email from Gmail. A free database expires after 30
+days, and there can be only one.
+
 ## Settings for the live store
 
 Set these on the host. Never put them in the code.
