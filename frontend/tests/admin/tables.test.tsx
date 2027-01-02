@@ -32,7 +32,7 @@ describe("the read-only tables", () => {
   it("Overview shows the numbers, and what needs attention", async () => {
     server({ "GET /admin/overview": { totals: { ...totals, needAttention: 1 }, topVehicles: [{ vehicleName: "Ola S1 X", bookings: 4 }], lowStock: [{ id: 1, vehicleName: "Ola S1 Z", stock: 0 }, { id: 2, vehicleName: "Ola S1 Y", stock: 1 }] } });
     show(<Overview />);
-    expect((await screen.findByText("Deposits this month")).nextSibling!.textContent).toBe("₹1,05,000");
+    expect((await screen.findByText("Paid online this month")).nextSibling!.textContent).toBe("₹1,05,000");
     expect(screen.getByRole("link").textContent).toBe("1 booking needs your attention");
     expect(screen.getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Ola S1 X (4)", "Ola S1 Z (none left)", "Ola S1 Y (1 left)"]);
   });

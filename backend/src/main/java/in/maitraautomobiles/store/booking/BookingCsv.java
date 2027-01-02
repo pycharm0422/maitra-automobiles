@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @Component
 class BookingCsv {
     private static final List<Object> HEADER = List.of("Booking", "Status", "Created", "Paid", "Customer", "Email",
-            "Phone", "At store", "Address", "City", "State", "PIN", "Vehicles", "Price", "Deposit", "Balance");
+            "Phone", "At store", "Address", "City", "State", "PIN", "Vehicles", "Price", "Online payment", "Balance");
 
     private final BookingService bookings;
 

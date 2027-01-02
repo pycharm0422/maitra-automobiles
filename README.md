@@ -1,9 +1,9 @@
 # Maitra Automobiles store
 
-An online store for electric scooters and bikes. Customers pay a booking deposit online or send an enquiry, and settle the balance
-with the business directly. Admins manage vehicles, bookings, enquiries and payments from a dashboard.
+An online store for electric scooters and bikes. Customers pay a booking deposit or the full price online, or send an enquiry. They
+settle any balance with the business directly. Admins manage vehicles, bookings, enquiries and payments from a dashboard.
 
-- `backend/`: Spring Boot 4.2 on Java 21, with PostgreSQL
+- `backend/`: Spring Boot 4.2 on Java 21, with PostgreSQL, and RabbitMQ for emails
 - `frontend/`: React with TypeScript and Vite
 
 In production the server also serves the React pages, so there is one thing to host.
@@ -57,6 +57,8 @@ To run the server tests while it is up, create their separate database once, the
 docker compose -f docker-compose.dev.yml exec db createdb -U maitra maitra_test
 docker compose -f docker-compose.dev.yml exec server mvn test
 ```
+
+Four tests need a RabbitMQ that no store uses, and are skipped without one. GitHub runs them for every change to `main`.
 
 Add `-Dtest=BookingServiceTest` to run one class. The website has its own tests in `frontend/tests`, which need no database:
 
@@ -174,6 +176,37 @@ Changing the Google account's password cancels its app passwords, so create a ne
 logged in who could open the dashboard, so give it `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD`, or a Resend key, before it
 starts. The free servers of some hosts block email ports, Render's included. Its paid ones do not.
 
+## Emails about bookings
+
+| When | The customer gets | Every address in `ADMIN_EMAILS` gets |
+| --- | --- | --- |
+| A payment arrives | The booking is confirmed, with what was paid and any balance | A new booking |
+| The first payment of a booking fails | The reason, and where to try again | The reason, and the customer's number |
+| Every morning at 9, Indian time | | The daily report |
+
+Later failures of the same booking are recorded under Admin > Payments, but send no email.
+
+**RabbitMQ** holds these emails until they are sent, so customers do not wait for the email company. A failed email is tried 12
+times, five minutes apart. After that it stays in the queue `store.email.failed` for 30 days. Login codes do not go through
+the queue, because they are needed at once.
+
+The Docker files start RabbitMQ by themselves. Its own page shows the queues. Log in there with `maitra` and `maitra`:
+
+| Started with | RabbitMQ's page |
+| --- | --- |
+| `docker-compose.yml` | http://localhost:15675 |
+| `docker-compose.dev.yml` | http://localhost:15672 |
+| `docker-compose.test.yml` | http://localhost:15673 |
+| `docker-compose.qa.yml` | http://localhost:15674 |
+
+On a host, set `RABBITMQ_URL` to the address of a RabbitMQ server. Without it, or when RabbitMQ cannot be reached, the store
+sends each email directly and tries once. Give every store its own RabbitMQ or its own virtual host, or one store would send the emails of another.
+
+**The daily report** lists the vehicles bought since the last report, and the number of pending enquiries. Each entry has the
+person's name, with their phone number and email as far as they are known. An enquiry is pending until it is marked as
+contacted or closed in the dashboard. If the server was off at 9, the report goes out within ten minutes of its next start. A
+free Render server sleeps when nobody visits, so there the report waits for the first visitor after 9.
+
 ## How the code is organised
 
 The server has one package for each part of the store: `vehicle`, `cart`, `booking`, `payment`, `enquiry`, `auth`, `mail`,
@@ -184,7 +217,7 @@ The server has one package for each part of the store: `vehicle`, `cart`, `booki
   `frontend/src/payment/index.ts`. The booking rules do not change.
 - **Substitution.** The demo and Razorpay gateways, and the logged and real emails, can stand in for each other.
 - **Small interfaces.** The cart sees only `VehicleCatalog`. Only bookings use `VehicleStock`.
-- **Depend on interfaces.** Bookings use `EmailSender`, never Gmail or Resend, and photos could move out of the database by
+- **Depend on interfaces.** Bookings and the daily report use `EmailQueue`, never RabbitMQ, Gmail or Resend, and photos could move out of the database by
   replacing `PhotoStore`.
 
 The movements on the pages are all in `frontend/src/motion.css` and `motion.ts`. To change the speed or remove one, edit it
@@ -236,10 +269,11 @@ Set these on the host. Never put them in the code.
 | `SPRING_PROFILES_ACTIVE` | `prod` |
 | `APP_BASE_URL` | The store's address, such as `https://maitraautomobiles.in` |
 | `APP_SECRET` | Random text of at least 32 characters |
-| `ADMIN_EMAILS` | Admin emails, separated by commas. Booking alerts go to them |
+| `ADMIN_EMAILS` | Admin emails, separated by commas. Booking alerts and the daily report go to them |
 | `ADMIN_PHONE` | The admin's real mobile number at first. It can log in with a code once an SMS company is connected |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The database. For Neon, also set `DB_PARAMS=sslmode=require` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. The button is hidden until both are set. In Google's console, allow the redirect `<store address>/login/oauth2/code/google` |
+| `RABBITMQ_URL` | Optional. The address of RabbitMQ, such as `amqps://user:password@host/name`. CloudAMQP has a free plan |
 | `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Sending email from Gmail, until an admin enters an account in the dashboard |
 | `RESEND_API_KEY`, `MAIL_FROM` | Another way of sending email, used when there is no Gmail account. The sender's domain must be verified in Resend |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay. Start with test keys |
@@ -260,6 +294,9 @@ In the Razorpay dashboard:
 
 ## How bookings work
 
+- At checkout the customer chooses between the deposit, which the admin sets for each vehicle, and the full price. Razorpay lists
+  limits for one payment of ₹1,00,000 by UPI and ₹5,00,000 by card or net banking. Your account can have a lower one, under
+  Account & Settings > Transaction limits.
 - Starting a booking takes the vehicle out of stock for 30 minutes, so two people cannot pay for the last one.
 - A booking is confirmed only after Razorpay's signature is checked, from the browser or from the webhook.
 - A booking has one Razorpay order, even when Pay is pressed on several phones at once, so Razorpay can refuse a second payment.

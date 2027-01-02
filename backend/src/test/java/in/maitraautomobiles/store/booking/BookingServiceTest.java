@@ -34,22 +34,22 @@ class BookingServiceTest {
     void checkingOutFreesOldHoldsBeforeItReadsTheCart() {
         var contact = new ContactDetails("Asha", "9876543210", true, null, null, null, null);
         when(cart.of(7)).thenReturn(List.of(Samples.vehicle(22, 1)));
-        when(bookings.insert(7, contact, List.of(Samples.vehicle(22, 1)))).thenReturn(3L);
+        when(bookings.insert(7, contact, PayPlan.FULL, List.of(Samples.vehicle(22, 1)))).thenReturn(3L);
         Booking b = stored(Samples.booking().build());
-        assertThat(service.startFromCart(7, contact)).isEqualTo(b);
+        assertThat(service.startFromCart(7, contact, PayPlan.FULL)).isEqualTo(b);
         var order = inOrder(holds, cart, bookings);
         order.verify(holds).releaseOverdue();
         order.verify(holds).releaseUnpaidOf(7);
         order.verify(cart).of(7);
-        order.verify(bookings).insert(eq(7L), any(), any());
+        order.verify(bookings).insert(eq(7L), any(), any(), any());
         order.verify(holds).hold(3);
     }
 
     @Test
     void anEmptyCartMakesNoBooking() {
         when(cart.of(7)).thenReturn(List.of());
-        assertThatThrownBy(() -> service.startFromCart(7, null)).hasMessage("Your cart is empty.");
-        verify(bookings, never()).insert(anyLong(), any(), any());
+        assertThatThrownBy(() -> service.startFromCart(7, null, PayPlan.DEPOSIT)).hasMessage("Your cart is empty.");
+        verify(bookings, never()).insert(anyLong(), any(), any(), any());
     }
 
     @Test

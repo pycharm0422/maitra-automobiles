@@ -16,6 +16,11 @@ spring:
     jdbc:
       initialize-schema: always
       cleanup-cron: "0 0 * * * *"
+  # Used only when RABBITMQ_URL is set. An email counts as taken only after RabbitMQ has confirmed it.
+  rabbitmq:
+    addresses: ${app.rabbitmq-url}
+    connection-timeout: 5s
+    publisher-confirm-type: simple
   servlet.multipart:
     max-file-size: 3MB
     max-request-size: 4MB
@@ -51,6 +56,11 @@ app:
     # How often one email or mobile number can ask for a code.
     resend-seconds: 60
     codes-per-hour: 5
+  # The queue for booking emails and the daily report, such as amqp://user:password@host:5672. Empty = no queue, and each
+  # email is tried once.
+  rabbitmq-url: ${RABBITMQ_URL:}
+  # When the admins get the daily report, in Indian time: at 9 AM, or soon after a server that was off at 9 starts.
+  daily-report-cron: "0 */10 9-23 * * *"
   business:
     name: Maitra Automobiles
     phone: ${BUSINESS_PHONE:}
@@ -76,6 +86,8 @@ app:
     gmail-address: ${GMAIL_ADDRESS:}
     gmail-app-password: ${GMAIL_APP_PASSWORD:}
     gmail-server: smtps://smtp.gmail.com:465
+    # How long a failed email waits in RabbitMQ before the next try.
+    retry-wait: 5m
   sms:
     # none = no codes by SMS, and the pages hide that choice. log = print them in the server log.
     mode: ${SMS_MODE:none}

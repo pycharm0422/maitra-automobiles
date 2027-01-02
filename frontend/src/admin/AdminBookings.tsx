@@ -31,7 +31,7 @@ export function AdminBookings() {
   }
   /** Changes the status of a booking through the API, after a question when it is a cancellation. Calls save. */
   function change(b: AdminBooking, status: string) {
-    if (status === "CANCELLED" && !confirm(`Cancel ${b.number}? The vehicle goes back on sale. Refund the deposit in Razorpay yourself.`)) return;
+    if (status === "CANCELLED" && !confirm(`Cancel ${b.number}? The vehicle goes back on sale. Refund the payment in Razorpay yourself.`)) return;
     save(api<AdminBooking>("PUT", `/admin/bookings/${b.number}/status`, { status }));
   }
 
@@ -41,7 +41,7 @@ export function AdminBookings() {
       <a className="button quiet" href="/api/admin/bookings.csv" download>Download CSV</a>
     </div>
     <Problem>{problem}</Problem>
-    <Table head={["Booking", "Customer", "Vehicles", "Deposit", "Balance", "Status"]} empty="No bookings yet.">
+    <Table head={["Booking", "Customer", "Vehicles", "Online payment", "Balance", "Status"]} empty="No bookings yet.">
       {shown.map((b) => (
         <tr key={b.number}>
           <td><Plate>{b.number}</Plate><small>{dateTime(b.createdAt)}</small></td>

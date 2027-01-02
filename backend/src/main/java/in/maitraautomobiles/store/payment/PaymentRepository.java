@@ -35,12 +35,18 @@ class PaymentRepository {
                 .query(Boolean.class).single();
     }
 
-    /** Stores a failed payment. A repeat of the same report changes nothing. */
-    void addFailure(long bookingId, String paymentId, long amount, String method, String error) {
-        db.sql("""
-                insert into payments (booking_id, payment_id, status, amount, method, error)
-                values (?, ?, 'FAILED', ?, ?, ?) on conflict (payment_id, status) do nothing""")
+    /**
+     * Stores a failed payment. A repeat of the same report changes nothing. Returns true only for the first failed
+     * payment of a booking.
+     */
+    boolean addFailure(long bookingId, String paymentId, long amount, String method, String error) {
+        return db.sql("""
+                with added as (
+                  insert into payments (booking_id, payment_id, status, amount, method, error)
+                  values (?, ?, 'FAILED', ?, ?, ?) on conflict (payment_id, status) do nothing returning id)
+                select exists (select 1 from added)
+                   and not exists (select 1 from payments where booking_id = ? and status = 'FAILED')""")
                 .param(1, bookingId).param(2, paymentId).param(3, amount).param(4, method, Types.VARCHAR)
-                .param(5, error).update();
+                .param(5, error).param(6, bookingId).query(Boolean.class).single();
     }
 }

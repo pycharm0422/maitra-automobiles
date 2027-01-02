@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -38,10 +39,14 @@ class BookingController {
         return view(bookings.ofCustomer(user.id(), number));
     }
 
-    /** Books what is in the customer's cart. Calls BookingService.startFromCart and view. */
+    /**
+     * Books what is in the customer's cart. The plan says whether they pay the deposit or the full price. Calls
+     * BookingService.startFromCart and view.
+     */
     @PostMapping
-    CustomerView start(@Valid @RequestBody ContactDetails contact, @AuthenticationPrincipal AppUser user) {
-        return view(bookings.startFromCart(user.id(), contact));
+    CustomerView start(@Valid @RequestBody ContactDetails contact, @RequestParam(defaultValue = "DEPOSIT") PayPlan plan,
+                       @AuthenticationPrincipal AppUser user) {
+        return view(bookings.startFromCart(user.id(), contact, plan));
     }
 
     /** Turns a booking into what the customer sees. Calls BookingService.itemsOf. */

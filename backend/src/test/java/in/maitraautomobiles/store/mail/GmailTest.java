@@ -27,7 +27,8 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
         "app.secret=test-secret-test-secret-test-secret-1234", "app.seed-samples=false", "app.mail.mode=log",
-        "app.mail.gmail-address=", "app.mail.gmail-app-password="})
+        "app.mail.gmail-address=", "app.mail.gmail-app-password=",
+        "app.rabbitmq-url=", "app.daily-report-cron=-"})
 @ActiveProfiles("test")
 class GmailTest {
     static final String RIGHT = "abcdefghijklmnop";

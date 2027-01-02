@@ -52,10 +52,13 @@ class PaymentService {
     }
 
     /**
-     * Keeps a record of a failed try. The vehicles stay held, so the customer can try again. Calls
-     * PaymentRepository.addFailure.
+     * Keeps a record of a failed try. The vehicles stay held, so the customer can try again. Only the first one is
+     * announced, so nobody gets an email for every try. Calls PaymentRepository.addFailure and BookingPayments.failed.
      */
-    void failed(Booking booking, String paymentId, String method, String reason) {
-        payments.addFailure(booking.id(), paymentId, booking.depositTotal(), method, reason);
+    @Transactional
+    public void failed(Booking booking, String paymentId, String method, String reason) {
+        if (payments.addFailure(booking.id(), paymentId, booking.depositTotal(), method, reason)) {
+            bookings.failed(booking.id(), reason);
+        }
     }
 }

@@ -36,6 +36,8 @@ services:
       - { key: ADMIN_PHONE, sync: false }
       - { key: GMAIL_ADDRESS, sync: false }
       - { key: GMAIL_APP_PASSWORD, sync: false }
+      # Optional. Empty = no RabbitMQ, and each email is tried once.
+      - { key: RABBITMQ_URL, sync: false }
       - { key: RESEND_API_KEY, sync: false }
       - { key: MAIL_FROM, sync: false }
       - { key: RAZORPAY_KEY_ID, sync: false }

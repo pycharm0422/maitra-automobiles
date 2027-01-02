@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { get, type Vehicle } from "../api";
 import { Arrow, Problem, VehicleName, VehiclePicture, Waiting, useTitle } from "../components";
 import { EnquiryDialog } from "../EnquiryDialog";
-import { CATEGORIES, KINDS, fullName, kilometres, rupees } from "../format";
+import { CATEGORIES, KINDS, fullName, inFull, kilometres, rupees } from "../format";
 import { countUp, useReveal } from "../motion";
 import { useLoad, useStore } from "../store";
 import { useBuy } from "../useBuy";
@@ -63,7 +63,8 @@ function VehicleDetails({ id }: { id?: string }) {
           {v.tagline && <p className="tagline">{v.tagline}</p>}
           <p className="price"><small>Price</small>{rupees(v.price)}</p>
           {v.stock > 0
-            ? <p>Pay {rupees(v.deposit)} now to book it. The balance of {rupees(v.price - v.deposit)} is paid to us directly.</p>
+            ? (inFull(v.price, v.deposit) ? <p>Pay the full price online to book it.</p>
+              : <p>Pay a deposit of {rupees(v.deposit)} now to book it, and the balance of {rupees(v.price - v.deposit)} to us directly. Or pay the full price online.</p>)
             : <p className="sold"><strong>Out of stock.</strong> Enquire and we will tell you when one is available.</p>}
           {v.stock > 0 && <button className="button wide" disabled={busy} aria-busy={busy} onClick={() => buy(v)}>{state?.booked ? "Book again" : "Buy now"} <Arrow /></button>}
           <button className={`button wide${v.stock > 0 ? " quiet" : ""}`} onClick={() => enquire(true)}>Enquire <Arrow /></button>

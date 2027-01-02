@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api, message, type Vehicle } from "../api";
 import { Problem, VehiclePicture, useTitle } from "../components";
-import { fullName, rupees } from "../format";
+import { fullName, inFull, rupees } from "../format";
 import { useStore } from "../store";
 
 /** The page with the vehicles that the customer wants to book. */
@@ -45,20 +45,22 @@ export function Cart() {
       </div>
       <Summary items={cart}>
         {soldOut ? <p className="sold">Remove the unavailable vehicle to continue.</p> : <Link className="button wide" to="/checkout">Continue to booking</Link>}
+        {!soldOut && <p className="muted small">In the next step you choose between the deposit and full payment.</p>}
       </Summary>
     </section>
   );
 }
 
-/** The box with the full price, the amount to pay now and the balance. */
+/** The box with the full price, the amount to pay now and the balance. The deposit of an item is what is paid online for it. Calls inFull. */
 export function Summary({ items, paid, children }: { items: { price: number; deposit: number }[]; paid?: boolean; children?: React.ReactNode }) {
   const price = items.reduce((n, v) => n + v.price, 0);
   const deposit = items.reduce((n, v) => n + v.deposit, 0);
+  const full = inFull(price, deposit);
   return (
     <aside className="summary">
       <dl className="money">
         <div><dt>Full price</dt><dd>{rupees(price)}</dd></div>
-        <div className="money-now"><dt>{paid ? "Deposit paid" : "Pay now to book"}</dt><dd>{rupees(deposit)}</dd></div>
+        <div className="money-now"><dt>{paid ? (full ? "Paid in full" : "Deposit paid") : full ? "Pay now, in full" : "Pay now to book"}</dt><dd>{rupees(deposit)}</dd></div>
         <div><dt>Balance, paid to us directly</dt><dd>{rupees(price - deposit)}</dd></div>
       </dl>
       {children}

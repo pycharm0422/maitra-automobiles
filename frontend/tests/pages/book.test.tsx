@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pay } from "../../src/payment";
 import { BookingPage, Bookings } from "../../src/pages/Bookings";
 import { Cart, Summary } from "../../src/pages/Cart";
 import { CheckoutPage } from "../../src/pages/Checkout";
+import { PayPlanChoice } from "../../src/PayPlan";
 import { PayPage } from "../../src/pages/Pay";
 import { PayLinkPage } from "../../src/pages/PayLink";
 import { useStore } from "../../src/store";
@@ -41,11 +42,19 @@ describe("Cart", () => {
     expect(screen.getByText("Deposit paid").nextSibling!.textContent).toBe("₹10,000");
     expect(screen.getByText("Balance, paid to us directly").nextSibling!.textContent).toBe("₹2,49,999");
   });
+  it("Summary knows a full payment", () => {
+    const items = [{ price: 105000, deposit: 105000 }];
+    const { rerender } = render(<Summary items={items} />);
+    expect(screen.getByText("Pay now, in full").nextSibling!.textContent).toBe("₹1,05,000");
+    rerender(<Summary paid items={items} />);
+    expect(screen.getByText("Paid in full").nextSibling!.textContent).toBe("₹1,05,000");
+    expect(screen.getByText("Balance, paid to us directly").nextSibling!.textContent).toBe("₹0");
+  });
 });
 
 describe("CheckoutPage", () => {
   const open = (more = {}) => {
-    server({ "GET /me": asha, "GET /cart": [scooter], "POST /bookings": booking, ...more });
+    server({ "GET /me": asha, "GET /cart": [scooter], "POST /bookings?plan=DEPOSIT": booking, "POST /bookings?plan=FULL": booking, ...more });
     return show(<InStore><CheckoutPage /></InStore>, { at: "/checkout", path: "/checkout" });
   };
   it("sends the address and goes on to pay", async () => {
@@ -56,7 +65,7 @@ describe("CheckoutPage", () => {
     await user.type(screen.getByLabelText("PIN code"), "411001");
     await user.click(screen.getByRole("button", { name: "Pay ₹5,000 deposit" }));
     await waitFor(() => expect(here).toMatchObject({ pathname: "/bookings/MA26-1001", state: { pay: true } }));
-    expect(last("POST", "/bookings")!.body).toEqual({ name: "Asha", phone: "9876543210", atStore: false, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001" });
+    expect(last("POST", "/bookings?plan=DEPOSIT")!.body).toEqual({ name: "Asha", phone: "9876543210", atStore: false, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001" });
   });
   it("does not send an incomplete address", async () => {
     const { user } = open();
@@ -68,14 +77,31 @@ describe("CheckoutPage", () => {
     await user.click(await screen.findByLabelText(/At store/));
     expect(screen.getByText(/I will collect it at the store, Shop 4/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Pay/ }));
-    await waitFor(() => expect(last("POST", "/bookings")!.body).toEqual({ name: "Asha", phone: "9876543210", atStore: true }));
+    await waitFor(() => expect(last("POST", "/bookings?plan=DEPOSIT")!.body).toEqual({ name: "Asha", phone: "9876543210", atStore: true }));
   });
   it("shows why a booking could not be made, and can try again", async () => {
-    const { user } = open({ "POST /bookings": new Refusal(409, "Just booked by someone else.") });
+    const { user } = open({ "POST /bookings?plan=DEPOSIT": new Refusal(409, "Just booked by someone else.") });
     await user.click(await screen.findByLabelText(/At store/));
     await user.click(screen.getByRole("button", { name: /Pay/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("Just booked");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: /Pay/ }).disabled).toBe(false);
+  });
+  it("lets the customer pay the full price", async () => {
+    const { user } = open();
+    await user.click(await screen.findByLabelText(/At store/));
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /Deposit, ₹5,000/ }).checked).toBe(true);
+    await user.click(screen.getByRole("radio", { name: /Full payment, ₹1,05,000/ }));
+    expect(screen.getByText(/UPI takes up to ₹1,00,000/)).toBeTruthy();
+    expect(screen.getByText("Pay now, in full").nextSibling!.textContent).toBe("₹1,05,000");
+    await user.click(screen.getByRole("button", { name: "Pay ₹1,05,000 in full" }));
+    await waitFor(() => expect(last("POST", "/bookings?plan=FULL")!.body).toEqual({ name: "Asha", phone: "9876543210", atStore: true }));
+  });
+  it("offers no choice when the deposit is the full price, and no UPI note for a small price", async () => {
+    open({ "GET /cart": [{ ...scooter, price: 5000 }] });
+    await screen.findByLabelText(/At store/);
+    expect(screen.queryByRole("radio")).toBeNull();
+    show(<PayPlanChoice price={90000} deposit={5000} plan="DEPOSIT" choose={() => {}} />);
+    expect(screen.queryByText(/UPI/)).toBeNull();
   });
   it("goes back to an empty cart", async () => {
     open({ "GET /cart": [] });
@@ -85,11 +111,13 @@ describe("CheckoutPage", () => {
 
 describe("Bookings", () => {
   it("opens the vehicle from a booking, and the booking from its number", async () => {
-    server({ "GET /bookings": [booking, { ...paidBooking, number: "MA26-1002" }] });
+    server({ "GET /bookings": [booking, { ...paidBooking, number: "MA26-1002", depositTotal: 105000 }] });
     show(<Bookings />, { at: "/bookings", path: "/bookings" });
     const [first, second] = await screen.findAllByRole("listitem");
     expect(within(first).getByText("View and pay").getAttribute("href")).toBe("/bookings/MA26-1001");
     expect(within(second).getByText("View booking")).toBeTruthy();
+    expect(first.textContent).toContain("deposit ₹5,000");
+    expect(second.textContent).toContain("full payment ₹1,05,000");
     expect(first.className).toBe("whole");
     fireEvent.click(within(first).getByRole("link", { name: "Ola S1 X" }));
     expect(here).toMatchObject({ pathname: "/vehicles/22", state: { booked: true } });
@@ -124,6 +152,22 @@ describe("BookingPage", () => {
     await user.click(await screen.findByRole("button", { name: "Pay ₹5,000 deposit" }));
     expect((await screen.findByRole("alert")).textContent).toContain("The bank declined.");
     expect(await screen.findByRole("button", { name: "Try payment again" })).toBeTruthy();
+  });
+  it("offers the deposit after a full payment failed, while the vehicle is in the cart", async () => {
+    vi.mocked(pay).mockResolvedValue({ paid: false, reason: "Over the limit." });
+    const full = { ...booking, depositTotal: 105000, items: [{ ...booking.items[0], deposit: 105000 }] };
+    server({ "GET /me": asha, "GET /cart": [scooter], "GET /bookings/MA26-1001": full });
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: "Pay ₹1,05,000 in full" }));
+    expect((await screen.findByRole("link", { name: "pay only the deposit" })).getAttribute("href")).toBe("/checkout");
+  });
+  it("speaks of no balance after a full payment", async () => {
+    let paid = false;
+    vi.mocked(pay).mockImplementation(async () => { paid = true; return { paid: true }; });
+    const full = { depositTotal: 105000, items: [{ ...booking.items[0], deposit: 105000 }] };
+    server({ "GET /me": asha, "GET /bookings/MA26-1001": () => ({ ...(paid ? paidBooking : booking), ...full }) });
+    open({ pay: true });
+    expect((await screen.findByText(/We received your full payment of ₹1,05,000/)).textContent).toMatch(/call you on 9876543210 about delivery/);
   });
   it("shows a paid booking without a button to pay", async () => {
     server({ "GET /me": asha, "GET /bookings/MA26-1001": { ...paidBooking, atStore: true } });

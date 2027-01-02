@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** For components whose whole job is SQL. Each test starts with empty tables in a real PostgreSQL and is undone afterwards. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
-        "app.secret=test-secret-test-secret-test-secret-1234", "app.seed-samples=false"})
+        "app.secret=test-secret-test-secret-test-secret-1234", "app.seed-samples=false",
+        // No queue and no timetable, so the tests see each email at once and get only those that they cause.
+        "app.rabbitmq-url=", "app.daily-report-cron=-"})
 @ActiveProfiles("test")
 @Transactional
 public abstract class DatabaseTest {
@@ -19,7 +21,7 @@ public abstract class DatabaseTest {
     /** Empties the tables, inside the transaction that is undone after the test. */
     @BeforeEach
     void emptyTables() {
-        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
+        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings, daily_reports restart identity cascade").update();
     }
 
     /** Runs a change that a test needs, such as moving a time into the past. */

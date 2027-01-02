@@ -80,6 +80,18 @@ public class BookingPayments {
         events.publishEvent(new BookingConfirmed(bookings.lock(b.id()), items));
     }
 
+    /**
+     * Announces the first failed payment of a booking, unless the customer has paid meanwhile. Calls
+     * BookingRepository.lock and BookingRepository.findItems.
+     */
+    @Transactional
+    public void failed(long bookingId, String reason) {
+        Booking b = bookings.lock(bookingId);
+        if (b.status().canBePaid()) {
+            events.publishEvent(new PaymentFailed(b, bookings.findItems(b.id()), reason));
+        }
+    }
+
     /** What the admin must know about a payment that came late. Nothing when all is well. */
     private static String warning(BookingStatus before, boolean held) {
         if (!held) {

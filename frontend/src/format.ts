@@ -51,5 +51,7 @@ export const dial = (phone: string) => `tel:+91${localPhone(phone)}`;
 
 /** The number for a contact form. The made-up admin number of the test profiles is left out, because nobody can call it. */
 export const callable = (phone?: string | null) => (phone && /^\+91[6-9]\d{9}$/.test(phone) ? localPhone(phone) : "");
-/** Whether a booking still waits for its deposit. The server refuses a payment for any other. */
+/** Whether what is paid online is the whole price, so nothing is left to pay at the store. */
+export const inFull = (price: number, online: number) => online === price;
+/** Whether a booking still waits for its payment. The server refuses a payment for any other. */
 export const canBePaid = (b: Booking) => ["PENDING_PAYMENT", "EXPIRED"].includes(b.status);

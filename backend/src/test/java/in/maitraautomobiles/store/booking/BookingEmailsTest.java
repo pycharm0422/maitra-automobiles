@@ -1,35 +1,45 @@
 package in.maitraautomobiles.store.booking;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import in.maitraautomobiles.store.Samples;
-import in.maitraautomobiles.store.mail.EmailSender;
+import in.maitraautomobiles.store.mail.EmailMessage;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BookingEmailsTest {
-    private final EmailSender email = mock(EmailSender.class);
-    private final BookingEmails emails = new BookingEmails(email, Samples.settings());
+    private final List<EmailMessage> sent = new ArrayList<>();
+    private final BookingEmails emails = new BookingEmails(sent::add, Samples.settings());
 
     /** Announces this booking as confirmed. */
     private void confirmed(Booking b) {
         emails.on(new BookingConfirmed(b, List.of(Samples.item(22))));
     }
 
+    /** Announces that the payment of this booking failed. */
+    private void failed(Booking b) {
+        emails.on(new PaymentFailed(b, List.of(Samples.item(22)), "Card declined"));
+    }
+
     @Test
     void theCustomerAndTheAdminGetTheAmountsInIndianStyle() {
         confirmed(Samples.booking().paid().build());
-        verify(email).send(eq("asha@example.com"), eq("Booking MA26-1001 is confirmed"), argThat(t -> t.contains("Ola S1 X, price ₹1,05,000")
-                && t.contains("Deposit paid: ₹5,000") && t.contains("Balance due: ₹1,00,000") && t.contains("https://store.example/bookings/MA26-1001")));
-        verify(email).send(eq("boss@example.com"), eq("New booking MA26-1001"), contains("1 MG Road, Pune, Maharashtra 411001"));
+        assertThat(sent).extracting(EmailMessage::to, EmailMessage::subject).containsExactly(
+                tuple("asha@example.com", "Booking MA26-1001 is confirmed"),
+                tuple("boss@example.com", "New booking MA26-1001"));
+        assertThat(sent.getFirst().text()).contains("Ola S1 X, price ₹1,05,000", "Deposit paid: ₹5,000", "Balance due: ₹1,00,000",
+                "about the balance and delivery", "https://store.example/bookings/MA26-1001");
+        assertThat(sent.getLast().text()).contains("Asha, 9876543210", "1 MG Road, Pune, Maharashtra 411001");
+    }
+
+    @Test
+    void aFullPaymentLeavesNoBalance() {
+        var b = Samples.booking().paid();
+        b.online = 105000;
+        confirmed(b.build());
+        assertThat(sent).allSatisfy(m -> assertThat(m.text()).contains("Paid in full: ₹1,05,000").doesNotContain("Balance", "Deposit", "balance"));
     }
 
     @Test
@@ -38,14 +48,28 @@ class BookingEmailsTest {
         b.email = null;
         b.attention = "Paid twice.";
         confirmed(b.build());
-        verify(email).send(eq("boss@example.com"), contains("needs attention"), contains("Paid twice."));
-        verify(email, times(1)).send(any(), any(), any());
+        assertThat(sent).singleElement().satisfies(m -> {
+            assertThat(m.to()).isEqualTo("boss@example.com");
+            assertThat(m.subject()).contains("needs attention");
+            assertThat(m.text()).contains("Paid twice.");
+        });
     }
 
     @Test
-    void aFailedEmailStopsNeitherTheBookingNorTheNextEmail() {
-        doThrow(new IllegalStateException("down")).when(email).send(any(), any(), any());
-        assertThatCode(() -> confirmed(Samples.booking().paid().build())).doesNotThrowAnyException();
-        verify(email).send(eq("boss@example.com"), any(), any());
+    void afterAFailedPaymentTheCustomerCanTryAgainAndTheAdminKnows() {
+        var b = Samples.booking();
+        b.holdExpiresAt = Samples.NOON;
+        failed(b.build());
+        assertThat(sent).extracting(EmailMessage::subject)
+                .containsExactly("Payment for booking MA26-1001 failed", "Payment failed for booking MA26-1001");
+        assertThat(sent.getFirst().text()).contains("not confirmed yet", "Amount: ₹5,000", "Reason: Card declined",
+                "try again here: https://store.example/bookings/MA26-1001", "until 31 Dec, 12:00 PM.");
+        assertThat(sent.getLast().text()).contains("Asha, 9876543210", "Reason: Card declined");
+    }
+
+    @Test
+    void aCustomerOfAPaymentRequestNeedsANewLink() {
+        failed(Samples.booking().request().build());
+        assertThat(sent.getFirst().text()).contains("ask the store for a new payment link").doesNotContain("/bookings/", "We keep");
     }
 }

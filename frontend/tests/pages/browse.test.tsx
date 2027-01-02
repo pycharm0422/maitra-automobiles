@@ -79,7 +79,7 @@ describe("VehiclePage", () => {
   it("shows the price, the balance and only the details that are known", async () => {
     server({ "GET /vehicles/22": scooter });
     open();
-    expect(await screen.findByText(/The balance of ₹1,00,000/)).toBeTruthy();
+    expect(await screen.findByText(/deposit of ₹5,000 now to book it, and the balance of ₹1,00,000/)).toBeTruthy();
     expect(screen.getByText("242 km")).toBeTruthy();
     expect(screen.queryByText("Full charge")).toBeNull();
     expect(document.title).toBe("Ola S1 X | Maitra Automobiles");

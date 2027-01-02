@@ -8,12 +8,23 @@ services:
     environment: { POSTGRES_USER: maitra, POSTGRES_PASSWORD: maitra, POSTGRES_DB: maitra }
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck: { test: ["CMD", "pg_isready", "-U", "maitra"], interval: 3s, retries: 20 }
+  # Keeps the emails about bookings until they are sent. See "Emails about bookings" in the README.
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    # RabbitMQ files its data under this name, so it must not change.
+    hostname: rabbitmq
+    environment: { RABBITMQ_DEFAULT_USER: maitra, RABBITMQ_DEFAULT_PASS: maitra }
+    # Its own page, where you can see the queues. Log in with maitra and maitra.
+    ports: ["127.0.0.1:15674:15672"]
+    volumes: ["rabbitmq:/var/lib/rabbitmq"]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"], interval: 5s, timeout: 10s, retries: 20 }
   store:
     image: ghcr.io/pycharm0422/maitra-automobiles:latest
     build: .
     environment:
       SPRING_PROFILES_ACTIVE: qa
       DB_HOST: db
+      RABBITMQ_URL: "amqp://maitra:maitra@rabbitmq:5672"
       APP_BASE_URL: "http://localhost:8082"
       # Good enough on your own computer only. A qa server that others can open needs its own secret.
       APP_SECRET: "${APP_SECRET:-qa-on-this-computer-only-0123456789}"
@@ -21,6 +32,7 @@ services:
     env_file: [{ path: .env, required: false }]
     # Only this computer can open it. With OPEN_TO=0.0.0.0 in .env, phones on the same Wi-Fi can open it too.
     ports: ["${OPEN_TO:-127.0.0.1}:8082:8080"]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: { db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
 volumes:
   db:
+  rabbitmq:

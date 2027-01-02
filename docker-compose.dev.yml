@@ -8,12 +8,22 @@ services:
     ports: ["127.0.0.1:${LOCAL_DB_PORT:-5432}:5432"]
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck: { test: ["CMD", "pg_isready", "-U", "maitra"], interval: 3s, retries: 20 }
+  # Keeps the emails about bookings until they are sent. See "Emails about bookings" in the README.
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    # RabbitMQ files its data under this name, so it must not change.
+    hostname: rabbitmq
+    environment: { RABBITMQ_DEFAULT_USER: maitra, RABBITMQ_DEFAULT_PASS: maitra }
+    # Its own page, where you can see the queues. Log in with maitra and maitra.
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: ["rabbitmq:/var/lib/rabbitmq"]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"], interval: 5s, timeout: 10s, retries: 20 }
   server:
     build: { context: ., target: server-source }
     command: mvn -q -B spring-boot:run
-    environment: { SPRING_PROFILES_ACTIVE: dev, DB_HOST: db, APP_BASE_URL: "http://localhost:5173" }
+    environment: { SPRING_PROFILES_ACTIVE: dev, DB_HOST: db, RABBITMQ_URL: "amqp://maitra:maitra@rabbitmq:5672", APP_BASE_URL: "http://localhost:5173" }
     env_file: [{ path: .env, required: false }]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: { db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
     develop:
       watch:
         - { action: sync+restart, path: ./backend/src, target: /server/src }
@@ -30,3 +40,4 @@ services:
         - { action: sync, path: ./frontend, target: /web, ignore: [node_modules/, dist/, coverage/] }
 volumes:
   db:
+  rabbitmq:

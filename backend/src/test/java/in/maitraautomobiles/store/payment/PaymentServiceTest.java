@@ -68,9 +68,13 @@ class PaymentServiceTest {
     }
 
     @Test
-    void aFailedTryIsOnlyRecorded() {
+    void onlyTheFirstFailedTryIsAnnounced() {
+        when(history.addFailure(3, "pay_1", 5000, null, "No money")).thenReturn(true);
         payments.failed(Samples.booking().build(), "pay_1", null, "No money");
-        verify(history).addFailure(3, "pay_1", 5000, null, "No money");
+        payments.failed(Samples.booking().build(), "pay_2", null, "Declined");
+        verify(history).addFailure(3, "pay_2", 5000, null, "Declined");
+        verify(bookings).failed(3, "No money");
+        verify(bookings, never()).failed(3, "Declined");
         verify(bookings, never()).confirm(anyLong(), any());
     }
 }

@@ -51,7 +51,7 @@ public class BookingService {
      * VehicleHolds.hold and BookingRepository.lock.
      */
     @Transactional
-    public Booking startFromCart(long userId, ContactDetails contact) {
+    public Booking startFromCart(long userId, ContactDetails contact, PayPlan plan) {
         holds.releaseOverdue();
         // Checking out again replaces the customer's earlier unpaid booking, so it does not hold a second vehicle.
         holds.releaseUnpaidOf(userId);
@@ -59,7 +59,7 @@ public class BookingService {
         if (vehicles.isEmpty()) {
             throw ApiException.badRequest("Your cart is empty.");
         }
-        long id = bookings.insert(userId, contact, vehicles);
+        long id = bookings.insert(userId, contact, plan, vehicles);
         holds.hold(id);
         return bookings.lock(id);
     }

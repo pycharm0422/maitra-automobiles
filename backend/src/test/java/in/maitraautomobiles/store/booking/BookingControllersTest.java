@@ -42,9 +42,9 @@ class BookingControllersTest {
         b.attention = "Paid twice.";
         when(bookings.ofCustomer(7, "MA26-1001")).thenReturn(b.build());
         when(bookings.ofCustomer(7)).thenReturn(List.of(b.build()));
-        when(bookings.startFromCart(7, null)).thenReturn(b.build());
+        when(bookings.startFromCart(7, null, PayPlan.FULL)).thenReturn(b.build());
         assertThat(controller.one("MA26-1001", Samples.customer(7)).toString()).contains("MA26-1001", "Ola S1 X").doesNotContain("Paid twice");
-        assertThat(controller.mine(Samples.customer(7))).containsExactly(controller.start(null, Samples.customer(7)));
+        assertThat(controller.mine(Samples.customer(7))).containsExactly(controller.start(null, PayPlan.FULL, Samples.customer(7)));
     }
 
     @Test

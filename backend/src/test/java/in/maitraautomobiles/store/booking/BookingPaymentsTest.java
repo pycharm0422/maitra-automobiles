@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import in.maitraautomobiles.store.Samples;
@@ -111,5 +112,15 @@ class BookingPaymentsTest {
         when(holds.tryTake(3)).thenReturn(true);
         payments.confirm(3, "pay_1");
         verify(bookings).confirm(eq(3L), eq(true), contains("cancelled"));
+    }
+
+    @Test
+    void aFailedPaymentIsAnnouncedUnlessTheCustomerHasPaidMeanwhile() {
+        Booking unpaid = stored(Samples.booking());
+        payments.failed(3, "Declined");
+        verify(events).publishEvent(new PaymentFailed(unpaid, List.of(Samples.item(22)), "Declined"));
+        stored(Samples.booking().paid());
+        payments.failed(3, "Late report");
+        verifyNoMoreInteractions(events);
     }
 }

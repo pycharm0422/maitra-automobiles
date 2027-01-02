@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { get, type Booking, type Item } from "../api";
 import { Plate, Problem, Status, Tick, Waiting, useTitle } from "../components";
-import { canBePaid, date, localPhone, rupees } from "../format";
+import { canBePaid, date, inFull, localPhone, rupees } from "../format";
 import { pay as openPayment, type Outcome } from "../payment";
 import { useLoad, useStore } from "../store";
 import { Summary } from "./Cart";
@@ -24,7 +24,7 @@ export function Bookings() {
         {data.map((b) => (
           <li key={b.number} className={b.items.length === 1 ? "whole" : undefined}>
             <Link to={`/bookings/${b.number}`}><Plate>{b.number}</Plate></Link>
-            <div>{b.items.map((i) => <strong key={i.vehicleId}><VehicleLink item={i} /></strong>)}<p className="muted">{date(b.createdAt)}, deposit {rupees(b.depositTotal)}</p></div>
+            <div>{b.items.map((i) => <strong key={i.vehicleId}><VehicleLink item={i} /></strong>)}<p className="muted">{date(b.createdAt)}, {inFull(b.priceTotal, b.depositTotal) ? "full payment" : "deposit"} {rupees(b.depositTotal)}</p></div>
             <Link className="see" to={`/bookings/${b.number}`} aria-label={`View booking ${b.number}`}>{canBePaid(b) ? "View and pay" : "View booking"}</Link>
             <Status value={b.status} />
           </li>
@@ -37,7 +37,7 @@ export function Bookings() {
 /** One booking of the customer, with its payment button until it is paid. */
 export function BookingPage() {
   const { number = "" } = useParams();
-  const { me, config, refresh } = useStore();
+  const { me, config, cart, refresh } = useStore();
   const { data: b, error, setData } = useLoad(() => get<Booking>(`/bookings/${number}`), number);
   const [outcome, setOutcome] = useState<Outcome>();
   const [busy, setBusy] = useState(false);
@@ -68,6 +68,7 @@ export function BookingPage() {
   if (error) return <section className="narrow"><h1>Booking not found</h1><Problem>{error}</Problem><Link className="button" to="/bookings">My bookings</Link></section>;
   if (!b) return <Waiting />;
   const unpaid = !b.paidAt;
+  const full = inFull(b.priceTotal, b.depositTotal);
 
   return (
     <section className="two">
@@ -75,11 +76,11 @@ export function BookingPage() {
         {b.paidAt && outcome?.paid && <div className="result result-good" role="status">
           <Tick />
           <div><h1>Booking confirmed</h1>
-          <p>We received your deposit of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {localPhone(b.phone)} about the balance and {b.atStore ? "when to collect it" : "delivery"}.</p></div>
+          <p>We received your {full ? "full payment" : "deposit"} of {rupees(b.depositTotal)}{me?.email && ` and emailed the details to ${me.email}`}. We will call you on {localPhone(b.phone)} about {full ? "" : "the balance and "}{b.atStore ? "when to collect it" : "delivery"}.</p></div>
         </div>}
         {unpaid && outcome && !outcome.paid && <div className="result result-bad" role="alert">
           <h1>Payment not completed</h1><p>{outcome.reason}</p>
-          <p>You can try again.</p>
+          <p>You can try again{full && canBePaid(b) && cart.length > 0 && <>, or <Link to="/checkout">pay only the deposit</Link> now</>}.</p>
         </div>}
         <div className="booking-head"><Plate large>{b.number}</Plate><Status value={b.status} /></div>
         <ul className="lines">
@@ -89,7 +90,7 @@ export function BookingPage() {
         <p>{b.customerName}, {localPhone(b.phone)}<br />{b.atStore ? <>Collecting at the store{config?.business.address && <><br />{config.business.address}</>}</> : <>{b.address}<br />{b.city}, {b.state} {b.pincode}</>}</p>
       </div>
       <Summary items={b.items} paid={!unpaid}>
-        {canBePaid(b) ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} deposit`}</button>
+        {canBePaid(b) ? <button className="button wide" disabled={busy} onClick={() => pay(b)}>{busy ? "Waiting for payment…" : outcome ? "Try payment again" : `Pay ${rupees(b.depositTotal)} ${full ? "in full" : "deposit"}`}</button>
           : <p className="muted">{b.paidAt ? `Paid on ${date(b.paidAt)}.` : "This booking is closed."}</p>}
       </Summary>
     </section>

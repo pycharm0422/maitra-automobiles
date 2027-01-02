@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Each test is undone afterwards, so it leaves nothing in the database. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
-        "app.secret=test-secret-test-secret-test-secret-1234", "app.seed-samples=false"})
+        "app.secret=test-secret-test-secret-test-secret-1234", "app.seed-samples=false",
+        "app.rabbitmq-url=", "app.daily-report-cron=-"})
 @ActiveProfiles("test")
 @Transactional
 class SampleVehiclesTest {

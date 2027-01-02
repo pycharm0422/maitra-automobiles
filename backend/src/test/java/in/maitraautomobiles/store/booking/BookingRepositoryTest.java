@@ -26,7 +26,7 @@ class BookingRepositoryTest extends DatabaseTest {
     /** Stores a booking for delivery. */
     private long book() {
         return bookings.insert(user, new ContactDetails(" Asha ", "+91 98765 43210", false, "1 MG Road", "Pune", "Maharashtra", "411001"),
-                List.of(vehicles.get(scooter)));
+                PayPlan.DEPOSIT, List.of(vehicles.get(scooter)));
     }
 
     /** Stores a request that an admin made. */
@@ -48,6 +48,16 @@ class BookingRepositoryTest extends DatabaseTest {
         assertThat(bookings.findItems(id)).containsExactly(new BookingItem(scooter, "Ola S1 X", 105000, 5000));
         assertThat(bookings.findByNumber(b.number())).contains(b);
         assertThat(bookings.findByUser(user)).containsExactly(b).isEqualTo(bookings.findAll());
+    }
+
+    @Test
+    void aFullPaymentLeavesNoBalance() {
+        long id = bookings.insert(user, new ContactDetails("Asha", "9876543210", true, null, null, null, null), PayPlan.FULL,
+                List.of(vehicles.get(scooter), vehicles.get(addVehicle("S1 Pro", 1))));
+        Booking b = bookings.lock(id);
+        assertThat(b.depositTotal()).isEqualTo(210000);
+        assertThat(b.balance()).isZero();
+        assertThat(bookings.findItems(id)).allSatisfy(i -> assertThat(i.deposit()).isEqualTo(105000));
     }
 
     @Test

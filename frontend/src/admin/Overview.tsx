@@ -20,8 +20,8 @@ export function Overview() {
   return <>
     {d.totals.needAttention > 0 && <p className="problem"><NavLink to="/admin/bookings">{d.totals.needAttention} {d.totals.needAttention === 1 ? "booking needs" : "bookings need"} your attention</NavLink></p>}
     <dl className="figures">
-      <div><dt>Deposits today</dt><dd>{rupees(d.totals.depositsToday)}</dd></div>
-      <div><dt>Deposits this month</dt><dd>{rupees(d.totals.depositsMonth)}</dd></div>
+      <div><dt>Paid online today</dt><dd>{rupees(d.totals.depositsToday)}</dd></div>
+      <div><dt>Paid online this month</dt><dd>{rupees(d.totals.depositsMonth)}</dd></div>
       <div><dt>Open bookings</dt><dd>{d.totals.openBookings}</dd></div>
       <div><dt>New enquiries</dt><dd>{d.totals.newEnquiries}</dd></div>
       <div><dt>People with items in cart</dt><dd>{d.totals.peopleWithCarts}</dd></div>

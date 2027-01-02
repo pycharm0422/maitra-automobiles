@@ -32,8 +32,8 @@ class PaymentRepositoryTest extends DatabaseTest {
 
     @Test
     void aPaymentCanFailFirstAndSucceedLater() {
-        payments.addFailure(booking, "pay_1", 5000, null, "Declined");
-        payments.addFailure(booking, "pay_1", 5000, null, "Declined again");
+        assertThat(payments.addFailure(booking, "pay_1", 5000, null, "Declined")).isTrue();
+        assertThat(payments.addFailure(booking, "pay_1", 5000, null, "Declined again")).isFalse();
         assertThat(payments.addSuccess(booking, "pay_1", 5000, "upi")).isTrue();
         assertThat(payments.findAll()).extracting(p -> p.status() + " " + p.error()).containsExactly("SUCCESS null", "FAILED Declined");
     }

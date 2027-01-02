@@ -31,4 +31,5 @@ services:
       - { key: DB_USER, fromDatabase: { name: maitra-free-db, property: user } }
       - { key: DB_PASSWORD, fromDatabase: { name: maitra-free-db, property: password } }
       - { key: APP_BASE_URL, value: "https://maitra-store-free.onrender.com" }
-      # Optional, added on the server's Environment page: RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, with test keys only.
+      # Optional, added on the server's Environment page: RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, with test keys only,
+      # and RABBITMQ_URL.

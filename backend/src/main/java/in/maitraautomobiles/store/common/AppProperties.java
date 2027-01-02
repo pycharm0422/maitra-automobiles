@@ -1,5 +1,6 @@
 package in.maitraautomobiles.store.common;
 
+import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -70,8 +71,12 @@ public record AppProperties(String baseUrl, String secret, List<String> adminEma
         }
     }
 
-    /** The Gmail address and app password are optional. An admin can also enter them in the dashboard. */
-    public record Mail(String mode, String resendKey, String from, String gmailAddress, String gmailAppPassword, String gmailServer) {}
+    /**
+     * The Gmail address and app password are optional. An admin can also enter them in the dashboard. With RabbitMQ, a
+     * failed email waits this long before the next try.
+     */
+    public record Mail(String mode, String resendKey, String from, String gmailAddress, String gmailAppPassword, String gmailServer,
+                       Duration retryWait) {}
 
     public record Sms(String mode) {
         /** Says whether text messages can be sent. */

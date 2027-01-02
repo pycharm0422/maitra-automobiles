@@ -52,7 +52,9 @@ import tools.jackson.databind.json.JsonMapper;
         "spring.datasource.url=jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:maitra_test}",
         "app.secret=test-secret-test-secret-test-secret-1234", "app.admin-emails=Boss@Example.com",
         "app.payments.mode=razorpay", "app.payments.key-id=rzp_test_x", "app.payments.key-secret=key-secret",
-        "app.payments.webhook-secret=hook-secret", "app.seed-samples=false"})
+        "app.payments.webhook-secret=hook-secret", "app.seed-samples=false",
+        // No queue and no timetable, so the tests see each email at once and get only those that they cause.
+        "app.rabbitmq-url=", "app.daily-report-cron=-"})
 @ActiveProfiles("test")
 class StoreFlowTest {
     static final AtomicInteger ORDERS = new AtomicInteger();
@@ -111,7 +113,7 @@ class StoreFlowTest {
 
     @BeforeEach
     void clean() {
-        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings restart identity cascade").update();
+        db.sql("truncate users, login_codes, password_attempts, vehicles, bookings, payments, enquiries, store_settings, daily_reports restart identity cascade").update();
         razorpayDown = false;
         waitForAll = null;
         org.mockito.Mockito.when(mail.ready()).thenReturn(true);
@@ -407,6 +409,25 @@ class StoreFlowTest {
     }
 
     @Test
+    void theCustomerCanPayTheFullPriceInsteadOfTheDeposit() {
+        long suv = vehicle("SUV", 1);
+        Browser b = new Browser().login("asha@example.com");
+        b.call("PUT", "/api/cart/" + suv, "");
+        assertThat(b.post("/api/bookings?plan=HALF", CONTACT).status()).isEqualTo(400);
+        JsonNode booking = b.post("/api/bookings?plan=FULL", CONTACT).body();
+        assertThat(booking.path("depositTotal").asLong()).isEqualTo(1000000);
+        String number = booking.path("number").asString();
+        String order = b.startPayment(number);
+        assertThat(lastOrderRequest).contains("100000000");
+        // The deposit alone does not confirm a booking that is to be paid in full.
+        webhook("payment.captured", order, "pay_small", 1000000, "hook-secret");
+        assertThat(b.status(number)).isEqualTo("PENDING_PAYMENT");
+        b.finishPayment(number, order, "pay_full");
+        assertThat(b.status(number)).isEqualTo("CONFIRMED");
+        verify(mail).send(eq("asha@example.com"), contains("is confirmed"), contains("Paid in full: ₹10,00,000"));
+    }
+
+    @Test
     void failedPaymentKeepsTheCartAndCanBeRetried() {
         long suv = vehicle("SUV", 1);
         Browser b = new Browser().login("asha@example.com");
@@ -414,9 +435,12 @@ class StoreFlowTest {
         String order = b.startPayment(number);
         assertThat(b.post("/api/bookings/" + number + "/payment-failed", "{\"paymentId\":\"pay_bad\",\"reason\":\"Card declined\"}").status()).isEqualTo(200);
         assertThat(webhook("payment.failed", order, "pay_bad", 1000000, "hook-secret").status()).isEqualTo(200);
+        assertThat(webhook("payment.failed", order, "pay_bad_again", 1000000, "hook-secret").status()).isEqualTo(200);
+        verify(mail, times(1)).send(eq("asha@example.com"), contains("Payment for booking"), contains("Reason: Card declined"));
+        verify(mail, times(1)).send(eq("boss@example.com"), contains("Payment failed"), contains("Reason: Card declined"));
         assertThat(b.status(number)).isEqualTo("PENDING_PAYMENT");
         assertThat(b.get("/api/cart").body().size()).isEqualTo(1);
-        assertThat(db.sql("select count(*) from payments where status = 'FAILED'").query(Long.class).single()).isEqualTo(1);
+        assertThat(db.sql("select count(*) from payments where status = 'FAILED'").query(Long.class).single()).isEqualTo(2);
 
         assertThat(b.startPayment(number)).isEqualTo(order);
         b.finishPayment(number, order, "pay_good");

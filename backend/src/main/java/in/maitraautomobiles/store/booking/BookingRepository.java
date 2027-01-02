@@ -89,10 +89,10 @@ class BookingRepository {
     }
 
     /**
-     * Stores a booking from a customer's cart with its vehicles. Returns its id. Calls nextNumber, Phone.local and
-     * addItem.
+     * Stores a booking from a customer's cart with its vehicles. The plan decides what is paid online for each.
+     * Returns its id. Calls nextNumber, Phone.local, PayPlan.amountFor and addItem.
      */
-    long insert(long userId, ContactDetails c, List<Vehicle> vehicles) {
+    long insert(long userId, ContactDetails c, PayPlan plan, List<Vehicle> vehicles) {
         long id = db.sql("""
                 insert into bookings (number, user_id, customer_name, phone, at_store, address, city, state, pincode,
                                       price_total, deposit_total)
@@ -103,9 +103,9 @@ class BookingRepository {
                 .param("address", c.address(), Types.VARCHAR).param("city", c.city(), Types.VARCHAR)
                 .param("state", c.state(), Types.VARCHAR).param("pincode", c.pincode(), Types.VARCHAR)
                 .param("price", vehicles.stream().mapToLong(Vehicle::price).sum())
-                .param("deposit", vehicles.stream().mapToLong(Vehicle::deposit).sum())
+                .param("deposit", vehicles.stream().mapToLong(plan::amountFor).sum())
                 .query(Long.class).single();
-        vehicles.forEach(v -> addItem(id, v, v.deposit()));
+        vehicles.forEach(v -> addItem(id, v, plan.amountFor(v)));
         return id;
     }
 

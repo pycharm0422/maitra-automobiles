@@ -8,6 +8,7 @@ import in.maitraautomobiles.store.booking.PayMethod;
 import in.maitraautomobiles.store.common.AppProperties;
 import in.maitraautomobiles.store.vehicle.Vehicle;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -34,6 +35,7 @@ public final class Samples {
         public String resendKey = "";
         public String gmailAddress = "";
         public String gmailPassword = "";
+        public Duration retryWait = Duration.ofMinutes(5);
         public String smsMode = "log";
 
         /** Makes the settings as Spring would read them. */
@@ -44,7 +46,7 @@ public final class Samples {
                     new AppProperties.Google(googleId, googleId),
                     new AppProperties.Payments(paymentMode, keyId, keySecret, webhookSecret, "https://pay.example"),
                     new AppProperties.Mail(mailMode, resendKey, "Store <no-reply@example.com>", gmailAddress, gmailPassword,
-                            "smtps://smtp.example:465"),
+                            "smtps://smtp.example:465", retryWait),
                     new AppProperties.Sms(smsMode));
         }
     }
@@ -86,9 +88,11 @@ public final class Samples {
         public String email = "asha@example.com";
         public String phone = "9876543210";
         public boolean atStore;
+        public long online = 5000;
         public BookingStatus status = BookingStatus.PENDING_PAYMENT;
         public String orderId;
         public boolean stockHeld = true;
+        public OffsetDateTime holdExpiresAt;
         public String attention;
         public OffsetDateTime paidAt;
         public String payToken;
@@ -113,8 +117,8 @@ public final class Samples {
         /** Makes the booking. */
         public Booking build() {
             return new Booking(3, "MA26-1001", userId, email, "Asha", phone, atStore, atStore ? null : "1 MG Road",
-                    atStore ? null : "Pune", atStore ? null : "Maharashtra", atStore ? null : "411001", status, 105000, 5000,
-                    orderId, stockHeld, null, attention, NOON, paidAt, payToken, payToken == null ? null : "link-token", payMethod);
+                    atStore ? null : "Pune", atStore ? null : "Maharashtra", atStore ? null : "411001", status, 105000, online,
+                    orderId, stockHeld, holdExpiresAt, attention, NOON, paidAt, payToken, payToken == null ? null : "link-token", payMethod);
         }
     }
 }
